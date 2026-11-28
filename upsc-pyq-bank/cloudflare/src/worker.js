@@ -76,8 +76,17 @@ export default {
       if (+request.headers.get("Content-Length") > 200000) return json({ error: "Too large" }, 413, cors);
       const a = build(env);
       if (path === "/razorpayWebhook") {
-        const out = await a.webhook(await request.text(), request.headers.get("x-razorpay-signature"));
-        return json(out, 200);
+        const raw = await request.text(), sigHead = request.headers.get("x-razorpay-signature");
+        let evType = "?"; try { evType = String((JSON.parse(raw) || {}).event || "?").slice(0, 40); } catch (e) {}
+        try {
+          const out = await a.webhook(raw, sigHead);
+          console.log("webhook ok", evType, JSON.stringify(out).slice(0, 120));   // what happened to this event (granted, revoked, ignored)
+          return json(out, 200);
+        } catch (e) {
+          // never log the secret, the signature or the body: only what is needed to see why a delivery failed
+          console.error("webhook failed", evType, "status", e.status || 500, "|", String(e.message).slice(0, 120), "| signature header", sigHead ? sigHead.length + " chars" : "missing", "| body", raw.length + " bytes", "| secret set", !!env.RAZORPAY_WEBHOOK_SECRET);
+          throw e;
+        }
       }
       const req = { headers: { authorization: request.headers.get("Authorization") || "" }, body: await request.json().catch(() => ({})) };
       if (path === "/playAck") return json(await playAck(env, req.body && req.body.token), 200, cors);

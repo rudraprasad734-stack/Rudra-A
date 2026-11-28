@@ -8,3 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 FIREBASE_PROJECT = "upsc-companion-3adb3"
+
+# Keeps the Worker's log lines (console.log / console.error) visible in the Cloudflare dashboard under Logs.
+[observability]
+enabled = true
