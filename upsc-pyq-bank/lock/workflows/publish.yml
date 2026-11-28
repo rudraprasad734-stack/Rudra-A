@@ -49,17 +49,14 @@ jobs:
           PAGE="$RUNNER_TEMP/pub/upsc-pyq-bank/page"
           if [ "$TARGET" = "root" ]; then
             DEST="$PAGE"
-            # everything except the big media folders is replaced by the freshly locked copy (the old test copy goes too)
-            for f in $(ls -A "$DEST" | grep -vE '^(img|audio)$'); do rm -rf "$DEST/$f"; done
+            # the whole site is replaced by the freshly locked copy, including the old plain images and sounds
+            for f in $(ls -A "$DEST"); do rm -rf "$DEST/$f"; done
           else
             DEST="$PAGE/beta"
             rm -rf "$DEST"; mkdir -p "$DEST"
           fi
           cp -a "$RUNNER_TEMP/locked/." "$DEST/"
           for f in $(ls -A "$SRC" | grep -vE '^(index\.html|sw\.js|daily|quiz|crux|data|img|audio)$'); do cp -a "$SRC/$f" "$DEST/"; done
-          if [ "$TARGET" != "root" ]; then   # the test copy shares the media folders of the real site
-            ln -s ../img "$DEST/img"; ln -s ../audio "$DEST/audio"
-          fi
           cd "$RUNNER_TEMP/pub"
           git config user.name "publish-bot"; git config user.email "publish-bot@users.noreply.github.com"
           git add -A

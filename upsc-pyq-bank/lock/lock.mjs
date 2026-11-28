@@ -42,7 +42,11 @@ html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, body) => {
   const head = body.trim().slice(0, 140);
   if (head.startsWith("// Safety net. If the app never starts")) return all;                                  // repair script: runs at once
   if (head.startsWith("(function(){\n  var s = document.getElementById(\"splash\")")) return all;            // splash screen: runs at once
-  n++; return '<script type="text/x-cse">' + body + "</script>";
+  const id = "c-" + n++;
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const enc = Buffer.concat([iv, c.update(zlib.gzipSync(Buffer.from(body, "utf8"), { level: 9 })), c.final(), c.getAuthTag()]);
+  man[id] = id + "." + crypto.createHash("sha256").update(enc).digest("hex").slice(0, 10) + ".bin"; files[man[id]] = enc;   // the app itself is locked too
+  return '<script type="text/x-cse" data-c="' + (n - 1) + '"></script>';
 });
 if (n !== 3) throw new Error("expected exactly 3 app scripts (start-up helpers, the app, the offline cache setup), found " + n);
 
@@ -70,12 +74,25 @@ for (const d of ["daily", "quiz", "crux"]) {
     fs.writeFileSync(path.join(out, d, f.replace(/\.json$/, ".bin")), seal(fs.readFileSync(path.join(root, d, f), "utf8"))); nContent++;
   }
 }
+// the sounds and figures are locked too (encrypted, not compressed): img/**.webp and audio/*.flac become .bin
+let nMedia = 0;
+const sealRaw = (buf) => { const iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", key, iv); return Buffer.concat([iv, c.update(buf), c.final(), c.getAuthTag()]); };
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+for (const [d, ext] of [["img", /\.(webp|png|jpg|jpeg)$/i], ["audio", /\.flac$/i]]) {
+  if (!fs.existsSync(path.join(root, d))) continue;
+  fs.rmSync(path.join(out, d), { recursive: true, force: true });
+  for (const f of walk(path.join(root, d))) {
+    if (!ext.test(f)) continue;
+    const rel = path.relative(root, f).replace(ext, ".bin"), dst = path.join(out, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.writeFileSync(dst, sealRaw(fs.readFileSync(f))); nMedia++;
+  }
+}
 // the offline cache list names the locked files
 const swSrc = path.join(root, "sw.js");
-if (fs.existsSync(swSrc)) fs.writeFileSync(path.join(out, "sw.js"), fs.readFileSync(swSrc, "utf8").replace(/"\.\/(quiz|crux|daily)\/([^"\/]+)\.json"/g, '"./$1/$2.bin"'));
+if (fs.existsSync(swSrc)) fs.writeFileSync(path.join(out, "sw.js"), fs.readFileSync(swSrc, "utf8").replace(/"\.\/(quiz|crux|daily)\/([^"\/]+)\.json"/g, '"./$1/$2.bin"').replace(/"\.\/(img\/[^"]+)\.(webp|png|jpg|jpeg)"/g, '"./$1.bin"'));
 fs.mkdirSync(path.join(out, "data"), { recursive: true });
 for (const f of fs.readdirSync(path.join(out, "data"))) if (f.endsWith(".bin")) fs.unlinkSync(path.join(out, "data", f));
 for (const [f, buf] of Object.entries(files)) fs.writeFileSync(path.join(out, "data", f), buf);
 fs.writeFileSync(path.join(out, "index.html"), html);
 const total = Object.values(files).reduce((s, b) => s + b.length, 0);
-console.log("locked " + Object.keys(man).length + " data blocks and " + nContent + " daily/quiz/crux files: " + (total / 1e6).toFixed(2) + " MB encrypted; page " + (html.length / 1e6).toFixed(2) + " MB (was " + (fs.statSync(src).size / 1e6).toFixed(2) + " MB)");
+console.log("locked " + Object.keys(man).length + " data blocks and " + nContent + " daily/quiz/crux files and " + nMedia + " figures/sounds: " + (total / 1e6).toFixed(2) + " MB encrypted; page " + (html.length / 1e6).toFixed(2) + " MB (was " + (fs.statSync(src).size / 1e6).toFixed(2) + " MB)");

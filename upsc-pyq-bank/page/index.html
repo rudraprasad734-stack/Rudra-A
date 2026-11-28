@@ -19229,7 +19229,7 @@ function ambMake(id){
   });
 }
 var AMB_MB = {"fire": 3.5, "brown": 1.9, "drone": 1.2, "wind": 3.2, "waves": 2.5, "white": 3.5, "rain": 3.9, "stream": 0.9, "storm": 4.2, "forest": 2.6}, SND_CACHE = "upsc-sounds-v1";
-function ambFile(id){ return "./audio/"+id+".flac"; }
+function ambFile(id){ return "./audio/"+id+(window.__cseDecRaw ? ".bin" : ".flac"); }   // the locked build keeps the sounds encrypted (.bin)
 // Forest rain, Forest night and Stream were replaced by new recordings (rev 2). Phones that saved the old copies drop just those three
 // once, so the new ones are downloaded next time; every other saved sound is left alone.
 var ambMig = null;
@@ -19242,8 +19242,8 @@ function ambMigrate(){
 // the recorded loops live in audio/*.flac; once saved to the phone they play with no internet at all
 function ambLoadFile(id){
   function net(){ return fetch(ambFile(id)).then(function(r){ if(!r || !r.ok) throw new Error("no file"); return r; }); }
-  if(!window.caches) return net().then(function(r){ return r.arrayBuffer(); });
-  return ambMigrate().then(function(){ return caches.open(SND_CACHE); }).then(function(c){ return c.match(ambFile(id)); }).then(function(hit){ return hit || net(); }).then(function(r){ return r.arrayBuffer(); });
+  if(!window.caches) return net().then(function(r){ return r.arrayBuffer(); }).then(function(b){ return window.__cseDecRaw ? window.__cseDecRaw(b) : b; });
+  return ambMigrate().then(function(){ return caches.open(SND_CACHE); }).then(function(c){ return c.match(ambFile(id)); }).then(function(hit){ return hit || net(); }).then(function(r){ return r.arrayBuffer(); }).then(function(b){ return window.__cseDecRaw ? window.__cseDecRaw(b) : b; });
 }
 function ambDecode(buf){ return new Promise(function(res, rej){ var p = amb.ctx.decodeAudioData(buf, res, rej); if(p && p.then) p.then(res, rej); }); }
 // The recordings already match end to start, but a small step or level change at the join is still possible.
@@ -19265,7 +19265,7 @@ amb.saved = {};
 function ambRefreshSaved(){
   if(!window.caches) return Promise.resolve();
   return ambMigrate().then(function(){ return caches.open(SND_CACHE); }).then(function(c){ return c.keys(); }).then(function(ks){
-    var m = {}; ks.forEach(function(k){ var x = /audio\/([a-z]+)\.flac/.exec(k.url); if(x) m[x[1]] = 1; }); amb.saved = m;
+    var m = {}; ks.forEach(function(k){ var x = /audio\/([a-z]+)\.(?:flac|bin)/.exec(k.url); if(x) m[x[1]] = 1; }); amb.saved = m;
   }).catch(function(){});
 }
 function ambRing(p){
@@ -21352,7 +21352,7 @@ function perfCardHtml(){
       return '<button type="button" class="perf-opt'+(m===o[0] ? " sel" : "")+'" role="radio" aria-checked="'+(m===o[0] ? "true" : "false")+'" data-perf="'+o[0]+'"><b>'+o[1]+(m===o[0] ? " \u2713" : "")+'</b><small>'+o[2]+'</small></button>';
     }).join("")+'</div>'+(m==="auto" ? '<div class="muted small">Right now: '+(["full detail","balanced","battery saver"][tier])+'.</div>' : '')+'</div>';
 }
-var APP_BUILD = "470";   // keep in step with CACHE_NAME in sw.js so Settings shows which build is running
+var APP_BUILD = "471";   // keep in step with CACHE_NAME in sw.js so Settings shows which build is running
 function sceneCardHtml(){
   var cur = timerSceneId();
   return '<div class="card set-card scene-card"><h3>Timer background</h3><div class="muted">The moving picture behind your timer. Saved on this device.</div>'+
@@ -22335,7 +22335,7 @@ var OPT_TREND = {up:["Rising","up"], down:["Fading","down"], steady:["Steady","s
 function figHtml(figs){
   if(!figs || !figs.length) return "";
   return '<div class="qfigs">'+figs.map(function(g){
-    return '<figure class="'+(g.k==="redrawn" ? "fg-r" : "fg-c")+'"><a href="'+esc(g.u)+'" target="_blank" rel="noopener"><img src="'+esc(g.u)+'" alt="'+esc(g.a||"Figure from the question")+'" loading="lazy" decoding="async"></a><figcaption>'+(g.k==="redrawn" ? "Redrawn by the app. Check it against the original paper" : "From the paper")+'</figcaption></figure>';
+    return '<figure class="'+(g.k==="redrawn" ? "fg-r" : "fg-c")+'"><a href="'+(window.__cseDecRaw ? "#" : esc(g.u))+'" target="_blank" rel="noopener"><img src="'+(window.__cseDecRaw ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-lsrc="'+esc(g.u) : esc(g.u))+'" alt="'+esc(g.a||"Figure from the question")+'" loading="lazy" decoding="async"></a><figcaption>'+(g.k==="redrawn" ? "Redrawn by the app. Check it against the original paper" : "From the paper")+'</figcaption></figure>';
   }).join("")+'</div>';
 }
 function optHi(s, toks){
