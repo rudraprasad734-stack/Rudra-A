@@ -18188,7 +18188,7 @@ function rtNormalize(v){
   try{
     if(v && typeof v==="object" && Array.isArray(v.items)){
       v.items = v.items.filter(function(x){ return x && typeof x.n==="string" && /^\d\d:\d\d$/.test(x.t||""); });
-      v.items.forEach(function(x){ var st = rtStk(x.s); x.s = st ? st[0] : "study"; if(typeof x.u!=="string" || !x.u) delete x.u; if(!x.a) delete x.a; });
+      v.items.forEach(function(x){ var st = rtStk(x.s); x.s = st ? st[0] : "study"; if(typeof x.u!=="string" || !x.u) delete x.u; if(!x.a) delete x.a; if(Array.isArray(x.w)){ x.w = x.w.filter(function(d){ return d>=0 && d<=6; }); if(!x.w.length) delete x.w; } else delete x.w; });
       if(typeof v.psig!=="string") delete v.psig;
       v.days = Array.isArray(v.days) ? v.days.filter(function(d){ return d>=0 && d<=6; }) : [1,2,3,4,5,6];
       v.theme = v.theme==="sunrise" ? "sunrise" : "night"; v.span = v.span==="month" ? "month" : "week"; v.made = /^\d{4}-\d\d-\d\d$/.test(v.made||"") ? v.made : "";
@@ -18210,7 +18210,12 @@ function rtSelKey(){
   return todayKey;
 }
 function rtSave(){ lsSet(RT_KEY, JSON.stringify(rt)); clearTimeout(rtPlanTimer); rtPlanTimer = setTimeout(function(){ try{ rtPlannerCheck(); }catch(e){} try{ rtPushSubjects(); }catch(e){} }, 900); }   // lsSet also tells cloud sync, so the routine is kept on this device and in the account
-function rtSorted(){ return rt.items.slice().sort(function(a, b){ return toMin(a.t) - toMin(b.t); }); }
+// an activity can be limited to some of the routine's days (a job that is not on Sunday): it keeps its own list of weekdays (w); none means every routine day
+function rtItemOn(it, dow){ return dow==null || !Array.isArray(it.w) || !it.w.length || it.w.indexOf(dow)>=0; }
+function rtShare(a, b){ return !(Array.isArray(a) && a.length) || !(Array.isArray(b) && b.length) || a.some(function(d){ return b.indexOf(d)>=0; }); }   // do two day lists have a day in common (no list = every day)
+function rtSelDow(){ return parseKey(rtSelKey()).getDay(); }
+// the activities of one weekday (dow), in time order; with no weekday, all of them. A day the routine is off has none.
+function rtSorted(dow){ if(dow!=null && rt.days.indexOf(dow) < 0) return []; return rt.items.filter(function(it){ return rtItemOn(it, dow); }).sort(function(a, b){ return toMin(a.t) - toMin(b.t); }); }
 function rtEndMin(it){ var a = toMin(it.t), e = toMin(it.e); return e > a ? e : (e < a ? e + 1440 : a); }   // an end earlier than the start is the next morning
 function rtDur(it){ return it.e ? Math.max(0, rtEndMin(it) - toMin(it.t)) : (it.d || 0); }
 function rtStk(id){ for(var i=0;i<RT_STICKERS.length;i++) if(RT_STICKERS[i][0]===id || RT_STICKERS[i][5]===id) return RT_STICKERS[i]; return null; }
@@ -18227,8 +18232,8 @@ function rtNextStart(){
 }
 // ---- no two activities share a time: a new start can move forward past a busy slot, never back into it ----
 function rtSpan(x){ var a = toMin(x.t), b = x.e ? rtEndMin(x) : a + (x.d || 0); return [a, Math.max(b, a + 1)]; }
-function rtBusy(skipId, a, b){   // the first other activity whose time overlaps [a, b)
-  var hit = null; rt.items.forEach(function(x){ if(hit || x.id===skipId) return; var sp = rtSpan(x); if((a < sp[1] && sp[0] < b) || (a < sp[1]-1440 && sp[0]-1440 < b) || (a < sp[1]+1440 && sp[0]+1440 < b)) hit = x; });
+function rtBusy(skipId, a, b, days){   // the first other activity whose time overlaps [a, b) on a day they share
+  var hit = null; rt.items.forEach(function(x){ if(hit || x.id===skipId || !rtShare(x.w, days)) return; var sp = rtSpan(x); if((a < sp[1] && sp[0] < b) || (a < sp[1]-1440 && sp[0]-1440 < b) || (a < sp[1]+1440 && sp[0]+1440 < b)) hit = x; });
   return hit;
 }
 // "5:00 \u2013 5:05 AM" for the list; both AM/PM are shown only when the range crosses noon
@@ -18248,7 +18253,7 @@ function rtSoft(c, x, y, w, h, r, fill, blur, dy, shade){   // a rounded shape t
   c.save(); c.shadowColor = shade; c.shadowBlur = blur; c.shadowOffsetY = dy; c.fillStyle = fill; rtRR(c, x, y, w, h, r); c.fill(); c.restore();
 }
 function rtCardImage(){
-  var list = rtExpanded(), sun = rtIsDay(), W = 1080, P = 64, rowH = 150, top = 392, H = top + list.length*rowH + 190;
+  var list = rtExpanded(rtSelDow()), sun = rtIsDay(), W = 1080, P = 64, rowH = 150, top = 392, H = top + list.length*rowH + 190;
   var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
   var ink = sun ? "#2b1233" : "#f2fffd", soft = sun ? "#5a3468" : "#c4f3ef", FF = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
   var shade = sun ? "rgba(90,40,100,.38)" : "rgba(0,0,0,.5)";
@@ -18372,14 +18377,14 @@ function rtPlanWindows(){   // the study blocks of the routine as planner sessio
   return out.slice(0, 6).map(function(q){ return {start:hmStr(q[0]), end:hmStr(q[1]), subject:""}; });
 }
 function rtSameWindows(a, b){ return !!a && !!b && a.length===b.length && a.every(function(x, i){ return x.start===b[i].start && x.end===b[i].end; }); }
-function rtOtherSpans(){
+function rtOtherSpans(dow){
   var out = []; if(!rtMade()) return out;
-  rtSorted().forEach(function(it){ if(rtIsStudy(it) || rtDur(it) <= 0) return; var q = rtSpan(it); out.push({n:it.n, a:q[0], b:Math.min(q[1], 1440)}); if(q[1] > 1440) out.push({n:it.n, a:0, b:q[1]-1440}); });
+  rtSorted(dow).forEach(function(it){ if(rtIsStudy(it) || rtDur(it) <= 0) return; var q = rtSpan(it); out.push({n:it.n, a:q[0], b:Math.min(q[1], 1440)}); if(q[1] > 1440) out.push({n:it.n, a:0, b:q[1]-1440}); });
   return out;
 }
 function rtClashes(a, b, dow){   // the non-study routine activities that fall inside [a, b) on that weekday (dow: 0-6, or null for "any day the routine runs")
   if(!rtMade() || (dow!=null && rt.days.indexOf(dow) < 0)) return [];
-  return rtOtherSpans().filter(function(x){ return x.a < b && a < x.b; });
+  return rtOtherSpans(dow).filter(function(x){ return x.a < b && a < x.b; });
 }
 function rtFreeFit(a, b){   // the longest part of [a, b) that no other routine activity uses (at least 15 minutes), or null
   var busy = rtOtherSpans().sort(function(x, y){ return x.a - y.a; }), cur = a, best = null;
@@ -18388,15 +18393,19 @@ function rtFreeFit(a, b){   // the longest part of [a, b) that no other routine 
   if(cur < b) keep(cur, b);
   return best;
 }
-function rtClashText(list){ return list.slice(0, 3).map(function(x){ return x.n+" ("+rtClock(x.a)+" \u2013 "+rtClock(x.b)+")"; }).join(", ")+(list.length > 3 ? " and more" : ""); }
-function rtAllSpans(){   // every routine activity as [start, end, isStudy, name] within the day (a night that runs past midnight is cut at midnight and continues from 0)
-  var out = [];
-  if(!rtMade()) return out;
-  rtSorted().forEach(function(it){ var l = rtDur(it); if(l <= 0) return; var q = rtSpan(it), st = rtIsStudy(it); out.push([q[0], Math.min(q[1], 1440), st, it.n]); if(q[1] > 1440) out.push([0, q[1]-1440, st, it.n]); });
+function rtClashesDays(a, b, days){   // the clashes on any of these weekdays that the routine also runs (no days: any day the routine runs)
+  var out = [], seen = {}; (days && days.length ? days.filter(function(d){ return rt.days.indexOf(d) >= 0; }) : [null]).forEach(function(d){ rtClashes(a, b, d).forEach(function(x){ if(!seen[x.n+x.a]){ seen[x.n+x.a] = 1; out.push(x); } }); });
   return out;
 }
-function rtFreeGaps(minLen){   // time between 5 AM and 10 PM that no routine activity uses
-  var sp = rtAllSpans().sort(function(a, b){ return a[0] - b[0]; }), cur = 300, out = [], lim = 1320;
+function rtClashText(list){ return list.slice(0, 3).map(function(x){ return x.n+" ("+rtClock(x.a)+" \u2013 "+rtClock(x.b)+")"; }).join(", ")+(list.length > 3 ? " and more" : ""); }
+function rtAllSpans(dow){   // every routine activity as [start, end, isStudy, name] within the day (a night that runs past midnight is cut at midnight and continues from 0)
+  var out = [];
+  if(!rtMade()) return out;
+  rtSorted(dow).forEach(function(it){ var l = rtDur(it); if(l <= 0) return; var q = rtSpan(it), st = rtIsStudy(it); out.push([q[0], Math.min(q[1], 1440), st, it.n]); if(q[1] > 1440) out.push([0, q[1]-1440, st, it.n]); });
+  return out;
+}
+function rtFreeGaps(minLen, dow){   // time between 5 AM and 10 PM that no routine activity uses
+  var sp = rtAllSpans(dow).sort(function(a, b){ return a[0] - b[0]; }), cur = 300, out = [], lim = 1320;
   sp.forEach(function(x){ if(x[1] <= cur) return; if(x[0] > cur){ var e = Math.min(x[0], lim); if(e - cur >= minLen) out.push([cur, e]); } cur = Math.max(cur, x[1]); });
   if(lim - cur >= minLen) out.push([cur, lim]);
   return out;
@@ -18427,7 +18436,7 @@ function rtDayStrip(w){   // the day from the routine: study time, busy time, fr
 }
 function wzActRoutine(w, k){   // under an activity's time: does it clash with the routine, and which times fit
   var a = w.acts[k]; if(!rtMade() || !actTimeOk(a)) return "";
-  var x = toMin(a.start), y = toMin(a.end), cl = (a.days || []).some(function(d){ return rt.days.indexOf(d) >= 0; }) ? rtClashes(x, y, null) : [];
+  var x = toMin(a.start), y = toMin(a.end), cl = (a.days || []).some(function(d){ return rt.days.indexOf(d) >= 0; }) ? rtClashesDays(x, y, a.days) : [];
   var sug = rtActSuggest(w, k), h = "";
   if(cl.length) h += '<div class="rtd-warn" role="status">Your routine uses <b>'+esc(fmt12(a.start))+' \u2013 '+esc(fmt12(a.end))+'</b> for <b>'+esc(rtClashText(cl))+'</b>.</div>';
   if(sug.length && (k==="ca" || k==="revision" || cl.length)){
@@ -18543,7 +18552,7 @@ function rtRowsOf(it){
     });
   }catch(e){ return whole; }
 }
-function rtExpanded(){ var out = []; rtSorted().forEach(function(it){ out = out.concat(rtRowsOf(it)); }); return out; }
+function rtExpanded(dow){ var out = []; rtSorted(dow).forEach(function(it){ out = out.concat(rtRowsOf(it)); }); return out; }
 function rtTitle(it){
   if(it.__title) return it.__title;   // a row split out of a study block already carries its own title
   if(!rtIsStudy(it)) return it.n;
@@ -18604,10 +18613,10 @@ function rtPlannerCheck(){   // after the routine changes: keep a routine-linked
     return;
   }
   var days = (cap.days || []).filter(function(d){ return rt.days.indexOf(d) >= 0; }); if(!days.length) return;
-  var bad = cap.sessions.filter(function(sl){ return rtClashes(toMin(sl.start), toMin(sl.end), null).length > 0; }); if(!bad.length) return;
+  var bad = cap.sessions.filter(function(sl){ return rtClashesDays(toMin(sl.start), toMin(sl.end), days).length > 0; }); if(!bad.length) return;
   var sig = JSON.stringify([bad.map(function(x){ return x.start+x.end; }), wins.map(function(x){ return x.start+x.end; })]);
   if(lsGet("dossier.rtplan.seen") === sig) return;
-  var first = bad[0], cl = rtClashes(toMin(first.start), toMin(first.end), null);
+  var first = bad[0], cl = rtClashesDays(toMin(first.start), toMin(first.end), days);
   var m = showModal('<div class="fr-sheet rt-sheet" role="dialog" aria-modal="true" aria-label="Planner and routine do not match"><div class="grab"></div><h2>Your planner and routine do not match</h2>'+
     '<p>Your Syllabus planner has a study session at <b>'+esc(fmt12(first.start))+' \u2013 '+esc(fmt12(first.end))+'</b>, but your routine uses that time for <b>'+esc(rtClashText(cl))+'</b>.</p>'+
     '<p>Your routine\'s study time is <b>'+esc(wins.map(function(x){ return fmt12(x.start)+" \u2013 "+fmt12(x.end); }).join(" and "))+'</b>.</p>'+
@@ -18751,28 +18760,29 @@ function rtPeriodHtml(k){
   return '<div class="rt-pd '+(k === "n" ? "e" : k)+'"><svg viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true">'+sc+'</svg><b>'+name+'</b></div>';
 }
 function rtCardHtml(){
-  var list = rtExpanded(), sun = rtIsDay(), nm = profile && profile.name ? profile.name : "";
+  var selK = rtSelKey(), selD = parseKey(selK).getDay(), dayOff = rt.days.indexOf(selD) < 0;   // a day the routine is off is a free day
+  var list = rtExpanded(selD), sun = rtIsDay(), nm = profile && profile.name ? profile.name : "";
   var h = '<div class="rt"><div class="rt-stage"><div class="rt-card'+(sun ? " sun2" : "")+'"><span class="rt-sun" aria-hidden="true">'+rtGlyph(list[0] ? list[0].s : "wake")+'</span><h2>My weekly routine</h2><div class="rt-sub">'+esc(rtWeekLabel())+(nm ? ' \u00B7 '+esc(nm) : '')+'</div>';
-  var selK = rtSelKey();
   h += '<div class="rt-wk" role="group" aria-label="Day shown">'+[0,1,2,3,4,5,6].map(function(i){ var d = rtDate(i), on = rt.days.indexOf(d.getDay())>=0, td = toKey(d)===todayKey, sel = toKey(d)===selK;
     return '<button type="button" class="'+(td ? "today" : "")+(sel ? " sel" : "")+'" data-rt="pickday" data-k="'+toKey(d)+'" aria-pressed="'+sel+'" aria-label="'+esc(d.toLocaleDateString(undefined, {weekday:"long", day:"numeric", month:"long"}))+'"'+(on ? "" : ' disabled style="opacity:.45"')+'><b>'+d.getDate()+'</b>'+RT_DAYN[d.getDay()]+'</button>'; }).join("")+'</div>'+
+    (dayOff ? '<div class="rt-sel">'+esc(parseKey(selK).toLocaleDateString(undefined, {weekday:"long"}))+' is a free day: your routine is off. Add this day under Edit to plan it.</div>' : '')+
     (selK!==todayKey ? '<div class="rt-sel">Planned for '+esc(parseKey(selK).toLocaleDateString(undefined, {weekday:"long", day:"numeric", month:"short"}))+'</div>' : '')+'<div class="rt-rows">';
   var ents = list.map(function(it){
     var c = RT_COL[(rtStk(it.s)||[0,0,0,"blue"])[3]], study = rtIsStudy(it);
     return {a:toMin(it.t), o:0, h:'<div class="rt-r'+(study ? " study" : "")+'" data-id="'+esc(it.id)+'" data-a="'+toMin(it.t)+'" data-l="'+rtDur(it)+'" style="--c1:'+c[0]+';--c2:'+c[1]+';--c3:'+c[2]+'"><span class="rt-tile">'+rtGlyph(it.s)+'</span><span class="t">'+esc(fmt12(it.t))+'</span><span class="n">'+esc(rtTitle(it))+'</span><span class="d">'+(it.e ? '\u2192 '+esc(fmt12(it.e)) : esc(fmtHM(rtDur(it)))) +'</span></div>'};
   });
-  var pacts = rtPlanActs(), spans = rtAllSpans(), gaps = rtFreeGaps(15), freeMin = 0, used = [];
+  var pacts = rtPlanActs().filter(function(x){ return !x.days || x.days.indexOf(selD) >= 0; }), spans = rtAllSpans(selD), gaps = rtFreeGaps(15, selD), freeMin = 0, used = [];
   gaps.forEach(function(g){   // free time between the activities, and what the planner has put in it
     freeMin += g[1] - g[0];
     var here = pacts.filter(function(x){ return x.a < g[1] && g[0] < x.b; });
     here.forEach(function(x){ used.push(x); });
-    ents.push({a:g[0], o:1, h:'<div class="rt-x free"><span class="ic" aria-hidden="true">\u23F3</span><span class="t">'+esc(fmt12(hmStr(g[0])))+'</span><span class="n">Free time'+(here.length ? ' \u00B7 '+esc(here.map(function(x){ return x.name+" ("+rtDayTag(x.days)+")"; }).join(", ")) : '')+'</span><span class="d">\u2192 '+esc(fmt12(hmStr(g[1])))+'</span></div>'});
+    ents.push({a:g[0], o:1, h:'<div class="rt-x free"><span class="ic" aria-hidden="true">\u23F3</span><span class="t">'+esc(fmt12(hmStr(g[0])))+'</span><span class="n">Free time'+(here.length ? ' \u00B7 '+esc(here.map(function(x){ return x.name; }).join(", ")) : '')+'</span><span class="d">\u2192 '+esc(fmt12(hmStr(g[1])))+'</span></div>'});
   });
   pacts.forEach(function(x){   // planner activities that are in neither study time nor a free gap: show them, and say when they clash with something in the routine
     if(used.indexOf(x) >= 0 || spans.some(function(q){ return q[2] && q[0] <= x.a && x.b <= q[1]; })) return;
     var days = x.days || [0, 1, 2, 3, 4, 5, 6], clash = spans.filter(function(q){ return !q[2] && x.a < q[1] && q[0] < x.b; })[0];
     if(clash && !days.some(function(d){ return rt.days.indexOf(d) >= 0; })) clash = null;   // it falls on a day the routine is off
-    ents.push({a:x.a, o:1, h:'<div class="rt-x'+(clash ? ' warn' : '')+'"><span class="ic" aria-hidden="true">\u2795</span><span class="t">'+esc(fmt12(hmStr(x.a)))+'</span><span class="n">'+esc(x.name)+' ('+esc(rtDayTag(x.days))+')'+(clash ? ' \u00B7 clashes with '+esc(clash[3]) : '')+'</span><span class="d">\u2192 '+esc(fmt12(hmStr(x.b)))+'</span></div>'});
+    ents.push({a:x.a, o:1, h:'<div class="rt-x'+(clash ? ' warn' : '')+'"><span class="ic" aria-hidden="true">\u2795</span><span class="t">'+esc(fmt12(hmStr(x.a)))+'</span><span class="n">'+esc(x.name)+(clash ? ' \u00B7 clashes with '+esc(clash[3]) : '')+'</span><span class="d">\u2192 '+esc(fmt12(hmStr(x.b)))+'</span></div>'});
   });
   ents.sort(function(p, q){ return p.a - q.a || p.o - q.o; });
   var lastP = "";
@@ -18814,7 +18824,7 @@ function rtAct(a, b){
   if(a==="gap"){ var gm = +b.getAttribute("data-m"); rtOpenSheet({n:"", s:"study", t:b.getAttribute("data-t"), e:"", d:Math.min(30, gm), k:""}); return; }
   if(a==="add"){ rtOpenSheet({n:"", s:"study", t:rtNextStart() || "06:00", e:"", d:30, k:""}); return; }
   if(a==="edit"){ var id = b.getAttribute("data-id"), it = rt.items.filter(function(x){ return x.id===id; })[0]; if(it) rtOpenSheet(JSON.parse(JSON.stringify(it)), true); return; }
-  if(a==="day"){ var d = +b.getAttribute("data-d"), i = rt.days.indexOf(d); if(i>=0) rt.days.splice(i, 1); else rt.days.push(d); rtSave(); renderRoutine(); return; }
+  if(a==="day"){ var d = +b.getAttribute("data-d"), i = rt.days.indexOf(d); if(i>=0) rt.days.splice(i, 1); else{ rt.items.forEach(function(it){ if(!Array.isArray(it.w) || !it.w.length) it.w = rt.days.slice(); }); rt.days.push(d); }   /* the activities already there stay on their own days; the new day starts empty */ rtSave(); renderRoutine(); return; }
   if(a==="create"){ if(b.disabled) return; rtSel = ""; rt.made = todayKey; rt.span = "week"; rtSave(); rtScreen = "card"; renderRoutine(); window.scrollTo(0, 0); return; }
   if(a==="pickday"){ rtSel = b.getAttribute("data-k") || ""; rtRun.on = false; rtRun.tok++; var hh = document.getElementById("view-routine"); if(hh) hh.classList.remove("rt-wave"); renderRoutine(); return; }
   if(a==="edit-all"){ rtSel = ""; rtScreen = "build"; renderRoutine(); window.scrollTo(0, 0); return; }
@@ -18846,6 +18856,7 @@ function rtSheetHtml(){
     (rtIsStudy(e) && studyPlan && studyPlan.cfg && studyPlan.cfg.order ? '<div class="rt-lab">SUBJECT</div><label class="rt-nm"><select id="rtU" aria-label="Subject for this study time"><option value="">Any subject</option><option value="Current Affairs"'+(e.u==="Current Affairs" ? " selected" : "")+'>Current Affairs (daily)</option>'+studyPlan.cfg.order.map(function(nm){ return '<option value="'+esc(nm)+'"'+(e.u===nm ? " selected" : "")+'>'+esc(nm)+'</option>'; }).join("")+'</select><small>Your Syllabus planner studies this subject here</small></label>' : '')+
     '<div class="rt-lab">WHEN</div><div class="rt-when"><label>Starts<input type="time" id="rtT" value="'+esc(e.t)+'"></label>'+(e.e ? '<label>Until<input type="time" id="rtE" value="'+esc(e.e)+'"></label>' : '')+'</div><small class="muted" id="rtNight"'+((e.e && toMin(e.e) < toMin(e.t)) ? '' : ' hidden')+'>Ends the next morning.</small>'+
     '<div class="rt-chips rt-durs" role="group" aria-label="How long">'+[5,10,15,30,45,60].map(function(m){ return '<button type="button" class="rt-chip'+(!e.e && e.d===m ? " on" : "")+'" data-rs="dur" data-m="'+m+'">'+(m===60 ? "1 h" : m+" min")+'</button>'; }).join("")+'<button type="button" class="rt-chip'+(e.e ? " on" : "")+'" data-rs="until">Until\u2026</button></div>'+
+    (rt.days.length > 1 ? '<div class="rt-lab">WHICH DAYS</div><div class="rt-days" role="group" aria-label="Days this happens">'+[1,2,3,4,5,6,0].filter(function(d){ return rt.days.indexOf(d) >= 0; }).map(function(d){ var on = rtItemOn(e, d); return '<button type="button" class="'+(on ? "on" : "")+'" aria-pressed="'+on+'" data-rs="wd" data-d="'+d+'">'+RT_DAYN[d].charAt(0)+'</button>'; }).join("")+'</div><small class="muted">For example, a job that is not on Sunday: switch Sunday off.</small>' : '')+
     '<button type="button" class="rt-go" data-rs="save">'+(e.id ? "Save" : "Add to my day")+'</button>'+(e.id ? '<button type="button" class="rt-btn wide bad" data-rs="del">Remove from my day</button>' : "")+'</div>';
   return h;
 }
@@ -18886,7 +18897,7 @@ function rtOpenSheet(ed, editing){
     if(t.id==="rtStudy"){ var stk = rtStk(rtEd.s), byStk = !!stk && stk[4]==="Study"; rtEd.k = t.checked===byStk ? "" : (t.checked ? "study" : "off"); m.innerHTML = rtSheetHtml(); return; }
     if(t.id==="rtT" && t.value){
       var st = toMin(t.value), moved = null, guard = 0, hit;
-      while((hit = rtBusy(id, st, st + 1)) && guard++ < 50){ moved = hit; st = rtSpan(hit)[1]; }   // slide forward past each activity that is already there
+      while((hit = rtBusy(id, st, st + 1, rtEd.w)) && guard++ < 50){ moved = hit; st = rtSpan(hit)[1]; }   // slide forward past each activity that is already there
       if(st > 23*60 + 55){ toast("No free time is left today after that."); t.value = rtEd.t; return; }
       if(moved){ toast(moved.n+" runs until "+rtClock(st)+", so this starts then."); }
       rtEd.t = pad2(Math.floor(st/60))+":"+pad2(st%60); t.value = rtEd.t;
@@ -18920,11 +18931,16 @@ function rtOpenSheet(ed, editing){
     else if(a==="form"){ rtEdView = "form"; redraw(); }
     else if(a==="cat"){ var g = b.getAttribute("data-g"); Array.prototype.forEach.call(m.querySelectorAll(".rt-cats .rt-chip"), function(c){ c.classList.toggle("on", c===b); }); Array.prototype.forEach.call(m.querySelectorAll(".rt-lib .rt-skw"), function(c){ c.hidden = !!g && c.getAttribute("data-g")!==g; }); }
     else if(a==="dur"){
-      var dm = +b.getAttribute("data-m"), s1 = toMin(rtEd.t), clash = rtEd.id ? null : rtBusy(rtEd.id, s1, s1 + dm);
+      var dm = +b.getAttribute("data-m"), s1 = toMin(rtEd.t), clash = rtEd.id ? null : rtBusy(rtEd.id, s1, s1 + dm, rtEd.w);
       if(clash){ toast("That would run into "+clash.n+" at "+rtClock(rtSpan(clash)[0])+". Choose a shorter time."); return; }
       rtEd.e = ""; rtEd.d = dm; redraw();
     }
     else if(a==="until"){ if(!rtEd.e){ var mm = toMin(rtEd.t) + 60; rtEd.e = pad2(Math.min(23, Math.floor(mm/60)))+":"+pad2(mm%60 > 59 ? 0 : mm%60); if(toMin(rtEd.e) <= toMin(rtEd.t)) rtEd.e = "23:59"; } redraw(); }
+    else if(a==="wd"){
+      var wd = +b.getAttribute("data-d"), cur = (Array.isArray(rtEd.w) && rtEd.w.length) ? rtEd.w.slice() : rt.days.slice(), at = cur.indexOf(wd);
+      if(at >= 0){ if(cur.length === 1){ toast("Keep at least one day, or remove the activity."); return; } cur.splice(at, 1); } else cur.push(wd);
+      rtEd.w = cur; redraw();
+    }
     else if(a==="del"){ var gone = rtEd; rt.items = rt.items.filter(function(x){ return x.id!==rtEd.id; }); rtSave(); closeModal(); renderRoutine(); toast((gone.n || "Activity")+" removed. Its time is free now: tap the free time to add something there."); }
     else if(a==="save"){
       var n = (rtEd.n || "").trim();
@@ -18933,8 +18949,9 @@ function rtOpenSheet(ed, editing){
       var sp = rtSpan({t:rtEd.t, e:rtEd.e, d:rtEd.d || 30});
       var rec = {id: rtEd.id || ("r"+Date.now().toString(36)+Math.floor(Math.random()*1000)), n:n, s:rtEd.s, t:rtEd.t, e:rtEd.e || "", d:rtEd.e ? 0 : (rtEd.d || 30), k:rtEd.k || (/study/i.test(n) ? "study" : "")};
       if(rtEd.u && rtIsStudy(rec)) rec.u = rtEd.u;
+      if(Array.isArray(rtEd.w) && rtEd.w.length){ var wk = rtEd.w.filter(function(d){ return rt.days.indexOf(d) >= 0; }); if(wk.length && !rt.days.every(function(d){ return wk.indexOf(d) >= 0; })) rec.w = wk; }
       var plan = rtEd.id ? rtShiftPlan(rec) : null;
-      var clash2 = plan ? (function(){ var h = null; plan.others.forEach(function(x){ var q = rtSpan(x); if(!h && sp[0] < q[1] && q[0] < sp[1]) h = x; }); return h; })() : rtBusy(rtEd.id, sp[0], sp[1]);
+      var clash2 = plan ? (function(){ var h = null; plan.others.forEach(function(x){ var q = rtSpan(x); if(!h && rtShare(x.w, rec.w) && sp[0] < q[1] && q[0] < sp[1]) h = x; }); return h; })() : rtBusy(rtEd.id, sp[0], sp[1], rec.w);
       if(clash2){ toast("That time is already taken by "+clash2.n+" ("+rtClock(rtSpan(clash2)[0])+" to "+rtClock(rtSpan(clash2)[1])+"). Pick a time after it."); return; }
       if(!plan){ rt.items.push(rec); rtSave(); closeModal(); renderRoutine(); return; }
       if(plan.delta===0 || !plan.fol.length){ rtApplyShift(rec, {fol:[], delta:0}); closeModal(); renderRoutine(); return; }
@@ -21352,7 +21369,7 @@ function perfCardHtml(){
       return '<button type="button" class="perf-opt'+(m===o[0] ? " sel" : "")+'" role="radio" aria-checked="'+(m===o[0] ? "true" : "false")+'" data-perf="'+o[0]+'"><b>'+o[1]+(m===o[0] ? " \u2713" : "")+'</b><small>'+o[2]+'</small></button>';
     }).join("")+'</div>'+(m==="auto" ? '<div class="muted small">Right now: '+(["full detail","balanced","battery saver"][tier])+'.</div>' : '')+'</div>';
 }
-var APP_BUILD = "471";   // keep in step with CACHE_NAME in sw.js so Settings shows which build is running
+var APP_BUILD = "472";   // keep in step with CACHE_NAME in sw.js so Settings shows which build is running
 function sceneCardHtml(){
   var cur = timerSceneId();
   return '<div class="card set-card scene-card"><h3>Timer background</h3><div class="muted">The moving picture behind your timer. Saved on this device.</div>'+
