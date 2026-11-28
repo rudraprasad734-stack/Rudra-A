@@ -127,6 +127,25 @@ function decrypt(key, buf){
     return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   });
 }
+function decryptRaw(key, buf){ var u = new Uint8Array(buf); return crypto.subtle.decrypt({name: "AES-GCM", iv: u.slice(0, 12)}, key, u.slice(12)); }   // media files: encrypted, not compressed
+// Figures: <img data-lsrc="./img/..."> are fetched as encrypted files, opened with the key and shown from memory.
+function startImages(){
+  var seen = new WeakSet(), cache = null;
+  function open(){ return cache || (cache = (window.caches ? caches.open("cse-media") : Promise.resolve(null)).catch(function(){ return null; })); }
+  function load(img){
+    if(seen.has(img)) return; seen.add(img);
+    var u = (img.getAttribute("data-lsrc") || "").replace(/\.[a-z0-9]+$/i, ".bin");
+    open().then(function(c){
+      return (c ? c.match(u) : Promise.resolve(null)).then(function(hit){ return hit || fetch(u).then(function(r){ if(!r.ok) throw new Error("img"); if(c) c.put(u, r.clone()).catch(function(){}); return r; }); });
+    }).then(function(r){ return r.arrayBuffer(); }).then(window.__cseDecRaw).then(function(plain){
+      var url = URL.createObjectURL(new Blob([plain], {type: "image/webp"}));
+      img.src = url; var a = img.parentNode; if(a && a.tagName === "A") a.href = url;
+    }).catch(function(){ seen.delete(img); });
+  }
+  function scan(root){ if(root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll("img[data-lsrc]"), load); if(root.getAttribute && root.getAttribute("data-lsrc")) load(root); }
+  new MutationObserver(function(ms){ ms.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes, function(n){ if(n.nodeType === 1) scan(n); }); }); }).observe(document.documentElement, {childList: true, subtree: true});
+  scan(document);
+}
 function files(){
   var ids = Object.keys(CFG.man);
   return (window.caches ? caches.open("cse-data") : Promise.resolve(null)).catch(function(){ return null; }).then(function(c){
@@ -145,16 +164,18 @@ function launch(rec){
   busy("Opening your study space…");
   return importKey(rec.key).then(function(key){
     window.__cseDec = function(buf){ return decrypt(key, buf); };   // the app opens the daily / quiz / Crux files with this
+    window.__cseDecRaw = function(buf){ return decryptRaw(key, buf); };   // and the sounds and figures with this
     return files().then(function(bufs){
       return Promise.all(Object.keys(bufs).map(function(id){ return decrypt(key, bufs[id]).then(function(t){ return [id, t]; }); }));
     });
   }).then(function(list){
-    list.forEach(function(x){ var s = document.createElement("script"); s.type = "application/json"; s.id = x[0]; s.textContent = x[1]; document.body.appendChild(s); });
-    list = null; hideGate(); window.__cseGate = 0;
+    var code = {};
+    list.forEach(function(x){ if(/^c-\d+$/.test(x[0])){ code[x[0].slice(2)] = x[1]; return; } var s = document.createElement("script"); s.type = "application/json"; s.id = x[0]; s.textContent = x[1]; document.body.appendChild(s); });
+    list = null; hideGate(); window.__cseGate = 0; startImages();
     var codes = Array.prototype.slice.call(document.querySelectorAll('script[type="text/x-cse"]'));
     var late = [], ael = window.addEventListener;   // the page has already loaded: run "load" listeners right away
     if(document.readyState === "complete") window.addEventListener = function(t, f, o){ if(t === "load"){ late.push(f); return; } return ael.call(this, t, f, o); };
-    codes.forEach(function(c){ var s = document.createElement("script"); s.text = c.textContent; c.parentNode.replaceChild(s, c); });
+    codes.forEach(function(c){ var s = document.createElement("script"); s.text = c.hasAttribute("data-c") ? code[c.getAttribute("data-c")] : c.textContent; c.parentNode.replaceChild(s, c); });
     window.addEventListener = ael; late.forEach(function(f){ try{ f.call(window, new Event("load")); }catch(e){} });
     // renew the key quietly (or take it away if the trial ended or the year was refunded)
     if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, 15000);
