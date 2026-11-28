@@ -9,12 +9,13 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const [src, out, master, kvArg] = process.argv.slice(2);
-if (!src || !out || !/^[0-9a-f]{64}$/i.test(master || "")) { console.error("usage: node lock.mjs <source.html> <outDir> <64-hex master key> [keyVersion]"); process.exit(1); }
+if (!src || !out || !master || master.length < 32 || (!/^[0-9a-f]{64}$/i.test(master) && master.length > 512)) { console.error("usage: node lock.mjs <source.html> <outDir> <master secret: 64 hex characters, or any text of 32 to 512 characters> [keyVersion]"); process.exit(1); }
 const kv = parseInt(kvArg, 10) || 1;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 // same derivation as the server (cloudflare/src/content.js)
-const key = Buffer.from(crypto.hkdfSync("sha256", Buffer.from(master, "hex"), Buffer.alloc(32), "cse-content-v" + kv, 32));
+const ikm = /^[0-9a-f]{64}$/i.test(master) ? Buffer.from(master, "hex") : Buffer.from(master, "utf8");   // same rule as the server
+const key = Buffer.from(crypto.hkdfSync("sha256", ikm, Buffer.alloc(32), "cse-content-v" + kv, 32));
 
 let html = fs.readFileSync(src, "utf8");
 const man = {}, files = {};

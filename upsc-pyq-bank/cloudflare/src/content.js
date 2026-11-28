@@ -5,9 +5,17 @@ const fail = (status, message, extra) => { const e = new Error(message); e.statu
 const hex = (s) => Uint8Array.from(s.match(/../g).map((h) => parseInt(h, 16)));
 const b64 = (buf) => Buffer.from(buf).toString("base64");
 
+// the master secret is either 64 hex characters (raw bytes) or any strong text of at least 32 characters (used as it is)
+export function masterBytes(master) {
+  master = String(master || "");
+  if (/^[0-9a-f]{64}$/i.test(master)) return hex(master);
+  if (master.length >= 32 && master.length <= 512) return new TextEncoder().encode(master);
+  return null;
+}
 export async function deriveKey(master, version) {
-  if (!/^[0-9a-f]{64}$/i.test(String(master || ""))) throw fail(503, "The content lock is not set up yet.");
-  const k = await crypto.subtle.importKey("raw", hex(master), "HKDF", false, ["deriveBits"]);
+  const ikm = masterBytes(master);
+  if (!ikm) throw fail(503, "The content lock is not set up yet.");
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("cse-content-v" + version) }, k, 256);
   return b64(bits);
 }

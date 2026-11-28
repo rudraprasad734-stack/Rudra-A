@@ -117,6 +117,11 @@ r = await hook(refundBody, crypto.createHmac("sha256", env.RAZORPAY_WEBHOOK_SECR
 ok(r.status === 200 && docs["entitlements/carol"].paidUntil <= Date.now(), "refund takes the year back");
 ok(saTokenCalls === 1, "server token fetched once and reused");
 
+// ---- master secret formats: 64 hex, or any strong text of 32+ characters (and nothing shorter)
+{ const m = await import("./src/content.js");
+  const a = await m.deriveKey("ab".repeat(32), 1), b = await m.deriveKey("Xy7!kQ2#pLm9$vRt4&zWn6@cHj8^sDf3", 1), c = await m.deriveKey("Xy7!kQ2#pLm9$vRt4&zWn6@cHj8^sDf3", 2);
+  ok(/^[A-Za-z0-9+/=]{44}$/.test(b) && a !== b && b !== c, "a text secret works and gives a different key per version");
+  let bad = false; try { await m.deriveKey("too-short", 1); } catch (e) { bad = e.status === 503; } ok(bad, "a secret shorter than 32 characters is refused"); }
 // ---- content key: unlocks the encrypted question bank only for a live trial, paid year or Play subscription
 const ck = (body, uid) => call("/contentKey", body || {}, uid ? idToken(uid) : null);
 r = await ck({}, null); ok(r.status === 401, "content key needs sign-in");
