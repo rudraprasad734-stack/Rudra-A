@@ -224,4 +224,9 @@ ok(r.status === 405, "GET refused");
   ok(/^[0-9a-f]{6}$/.test(m1), "the key answer carries a 6 character account tag");
   ok(m1 === m1b && m1 !== m2, "the tag is stable for one account and differs between accounts"); }
 
+// ---- the tag is an extra: if making it fails, the key is still handed out
+{ const real = crypto.subtle.sign; crypto.subtle.sign = async () => { throw new Error("boom"); };
+  try { docs["trials/mk3"] = { start: Date.now() }; const rr = await ck({}, "mk3"), jj = await rr.json(); ok(rr.status === 200 && !!jj.key && jj.mark === "", "if the tag cannot be made, the key is still handed out (no tag)"); }
+  finally { crypto.subtle.sign = real; } }
+
 console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);

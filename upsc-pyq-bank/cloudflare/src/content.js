@@ -84,5 +84,5 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry })
     if (end > now) { until = end; via = "trial"; }
   }
   if (!until) throw fail(402, "Your trial has ended. Subscribe to continue.", { locked: true, why: why.join("; ").slice(0, 300) });
-  return { key: await deriveKey(env.CONTENT_MASTER, version), until, via, v: version, mark: await accountMark(env.CONTENT_MASTER, uid) };
+  return { key: await deriveKey(env.CONTENT_MASTER, version), until, via, v: version, mark: await accountMark(env.CONTENT_MASTER, uid).catch(() => "") };   // the tag is only an extra: if it ever fails, the person still gets the key
 }
