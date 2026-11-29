@@ -1,0 +1,20 @@
+node_modules/
+dist/
+
+# PocketBase runtime data (local database, logs, uploaded files) — never commit.
+apps/pocketbase/pb_data/
+
+# Session journal written by pb_hooks/logs-forwarder.pb.js during local dev.
+vault/temp/
+
+*.log
+.DS_Store
+
+# Secrets must never be committed (payment keys, service accounts, signing keys)
+.env
+.env.*
+*.keystore
+*.jks
+sa.json
+serviceAccount*.json
+*-adminsdk-*.json

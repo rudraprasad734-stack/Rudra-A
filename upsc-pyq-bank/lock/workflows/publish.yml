@@ -1,0 +1,65 @@
+# Lives in the PRIVATE source repo (.github/workflows/publish.yml). It locks the data and publishes the locked site into the public repo,
+# which then deploys it (Pages).
+#   target "beta": publishes to csecompanion.in/beta/ so the locked app can be tried with a real login while everyone else keeps the normal site.
+#   target "root": publishes the locked app as the real site (this is the switch-over).
+# Private repo secrets: CONTENT_MASTER (the master secret: any strong text of 32+ characters), PUBLIC_REPO_TOKEN (fine-grained token, Contents: read/write on the public repo only)
+name: Lock and publish
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "beta = csecompanion.in/beta/ (safe test), root = the real site"
+        type: choice
+        options: [beta, root]
+        default: beta
+concurrency:
+  group: publish
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC: rudraprasad734-stack/Rudra-A
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the secrets exist
+        env:
+          K: ${{ secrets.CONTENT_MASTER }}
+          T: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          [ -n "$T" ] || { echo "PUBLIC_REPO_TOKEN is missing"; exit 1; }
+          [ "${#K}" -ge 32 ] || { echo "CONTENT_MASTER must be at least 32 characters"; exit 1; }
+      - name: Lock the data
+        env:
+          K: ${{ secrets.CONTENT_MASTER }}
+        run: node upsc-pyq-bank/lock/lock.mjs upsc-pyq-bank/page/index.html "$RUNNER_TEMP/locked" "$K" 1
+      - name: Publish into the public repo
+        env:
+          T: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          set -e
+          SRC="$GITHUB_WORKSPACE/upsc-pyq-bank/page"
+          git clone --depth 1 "https://x-access-token:${T}@github.com/${PUBLIC}.git" "$RUNNER_TEMP/pub"
+          PAGE="$RUNNER_TEMP/pub/upsc-pyq-bank/page"
+          if [ "$TARGET" = "root" ]; then
+            DEST="$PAGE"
+            # the whole site is replaced by the freshly locked copy, including the old plain images and sounds
+            for f in $(ls -A "$DEST"); do rm -rf "$DEST/$f"; done
+          else
+            DEST="$PAGE/beta"
+            rm -rf "$DEST"; mkdir -p "$DEST"
+          fi
+          cp -a "$RUNNER_TEMP/locked/." "$DEST/"
+          for f in $(ls -A "$SRC" | grep -vE '^(index\.html|sw\.js|daily|quiz|crux|data|img|audio)$'); do cp -a "$SRC/$f" "$DEST/"; done
+          cd "$RUNNER_TEMP/pub"
+          git config user.name "publish-bot"; git config user.email "publish-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -qm "Publish locked site ($TARGET) from the source repo (${GITHUB_SHA::8})"
+          git push
