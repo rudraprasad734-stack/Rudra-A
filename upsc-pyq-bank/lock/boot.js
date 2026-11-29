@@ -94,7 +94,7 @@ function post(path, body, tok){
 function fetchKey(){
   return user.getIdToken().then(function(tok){
     return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playTokens: otherTokens.filter(function(t){ return t && t !== pt; }).slice(0, 5), playNote: (payNote ? payNote + " | " : "") + playNote, trialStart: trialHint()}, tok); });
-  }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid}; return putKey(rec).then(function(){ return rec; }); });
+  }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid, via: j.via || ""}; return putKey(rec).then(function(){ noteEnt(rec); return rec; }); });
 }
 
 // ---- paying when the trial is over (the same two ways the app offers) ----
@@ -183,7 +183,12 @@ function files(){
     });
   });
 }
+function noteEnt(rec){   // tell the app when the server has verified a payment (Google Play can fail to list a purchase the server can see)
+  window.__cseServerPaid = (rec && (rec.via === "play" || rec.via === "web") && rec.until > Date.now()) ? rec.until : 0;
+  try{ window.dispatchEvent(new Event("cse-paid")); }catch(e){}   // the app listens and re-checks its own subscription screen
+}
 function launch(rec){
+  noteEnt(rec);
   busy("Opening your study space…");
   return importKey(rec.key).then(function(key){
     window.__cseDec = function(buf){ return decrypt(key, buf); };   // the app opens the daily / quiz / Crux files with this
@@ -201,7 +206,7 @@ function launch(rec){
     codes.forEach(function(c){ var s = document.createElement("script"); s.text = c.hasAttribute("data-c") ? code[c.getAttribute("data-c")] : c.textContent; c.parentNode.replaceChild(s, c); });
     window.addEventListener = ael; late.forEach(function(f){ try{ f.call(window, new Event("load")); }catch(e){} });
     // renew the key quietly (or take it away if the trial ended or the year was refunded)
-    if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, 15000);
+    if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, rec.via === undefined ? 1500 : 15000);
   });
 }
 
