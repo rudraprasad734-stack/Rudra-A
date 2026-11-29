@@ -2039,21 +2039,22 @@ function signIn(){
 }
 
 // ---- asking the server for the key ----
+var playNote = "";   // what this app window saw when it asked Google Play (sent along so a failed purchase can be traced)
 function playToken(){   // inside the Android app: the Google Play subscription, if there is one
-  if(!window.getDigitalGoodsService) return Promise.resolve("");
+  if(!window.getDigitalGoodsService){ playNote = "this window has no Google Play billing"; return Promise.resolve(""); }
   return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
-    return svc.listPurchases().then(function(l){ var m = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; })[0]; return m ? m.purchaseToken : ""; });
-  }).catch(function(){ return ""; });
+    return svc.listPurchases().then(function(l){ var m = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; })[0]; playNote = m ? "" : "Play listed " + (l || []).length + " purchases, none for this app"; return m ? m.purchaseToken : ""; });
+  }).catch(function(e){ playNote = "Play billing error " + String((e && e.name) || e).slice(0, 40); return ""; });
 }
 function trialHint(){ try{ var s = JSON.parse(localStorage.getItem("dossier.sub.v1") || "null"); return s && +s.t0 > 0 ? +s.t0 : 0; }catch(e){ return 0; } }
 function post(path, body, tok){
   return fetch(CFG.api + path, {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + tok}, body: JSON.stringify(body || {})}).then(function(r){
-    return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e = new Error(j.error || ("Error " + r.status)); e.status = r.status; e.locked = !!j.locked; throw e; } return j; });
+    return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e = new Error(j.error || ("Error " + r.status)); e.status = r.status; e.locked = !!j.locked; e.why = j.why || ""; throw e; } return j; });
   });
 }
 function fetchKey(){
   return user.getIdToken().then(function(tok){
-    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, trialStart: trialHint()}, tok); });
+    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playNote: playNote, trialStart: trialHint()}, tok); });
   }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid}; return putKey(rec).then(function(){ return rec; }); });
 }
 
@@ -2168,7 +2169,7 @@ function run(){
       user = u;
       if(!u){ gate("Welcome to CSE Companion", "Sign in with Google to start your 14-day free trial. Your plan and progress are saved to your account.", [["Continue with Google", signIn]]); return; }
       return fetchKey().then(launch, function(e){
-        if(e && e.locked) return lockedScreen("");
+        if(e && e.locked) return lockedScreen(e.why ? "Details: " + e.why : "");
         if(e && e.status === 401){ gate("Please sign in again", "Your sign-in has expired.", [["Continue with Google", signIn]]); return; }
         gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || "");
       });
