@@ -109,7 +109,19 @@ export default {
         return json(await contentKey({ env, uid, email: who.email, db: a.db, body: req.body || {}, now: Date.now(), playExpiry: (t, note) => playExpiry(env, t, note) }), 200, Object.assign({ "Cache-Control": "no-store" }, cors));
       }
       if (path === "/config") return json(await a.config(), 200, cors);
-      if (path === "/order") return json(await a.order(req), 200, cors);
+      if (path === "/order") {
+        // an account that already has a live Google Play subscription (it renews itself) must not pay a second time on the website
+        const uid = await a.authUid(req);
+        const saved = await a.db.runTransaction((tx) => tx.get(a.db.doc("playsubs/" + uid)));
+        const ptok = saved.exists ? String(saved.data().token || "") : "";
+        const pexp = /^[\w.\-]{20,2000}$/.test(ptok) ? await playExpiry(env, ptok).catch(() => 0) : 0;
+        if (pexp > Date.now()) {
+          const when = new Date(pexp).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+          const er = new Error("You already have an active Google Play subscription until " + when + ". You do not need to pay again; it renews on Google Play. If you cancel it, you can pay here after it ends.");
+          er.status = 409; er.extra = { playUntil: pexp }; throw er;
+        }
+        return json(await a.order(req), 200, cors);
+      }
       if (path === "/verify") return json(await a.verify(req), 200, cors);
       return json({ error: "Not found" }, 404, cors);
     } catch (e) {
