@@ -184,6 +184,14 @@ r = await ck({ playToken: "x" }, "ivan2"); j = await r.json(); ok(r.status === 2
   ok(rr.status === 402 && /no Google Play purchase/.test(jj.why) && /not available/.test(jj.why), "a locked answer says why (no Play purchase sent, with what the app saw)");
   docs["trials/why2"] = { start: 1 }; playV2["why-hold-token-ffffffffffffffffffff"] = { subscriptionState: "SUBSCRIPTION_STATE_ON_HOLD", lineItems: [] };
   rr = await ck({ playToken: "why-hold-token-ffffffffffffffffffff" }, "why2"); jj = await rr.json(); ok(rr.status === 402 && /ON_HOLD/.test(jj.why), "a locked answer names the Play state"); }
+{ // a Play purchase is remembered for the account, so a reinstall (or a phone where Play cannot list purchases) still works
+  const tok = "remember-token-gggggggggggggggggg"; playV2[tok] = { subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [{ productId: "cse_companion_yearly", expiryTime: new Date(Date.now() + 90 * 86400000).toISOString() }] };
+  docs["trials/rem1"] = { start: 1 };
+  let rr = await ck({ playToken: tok }, "rem1"); ok(rr.status === 200 && docs["playsubs/rem1"] && docs["playsubs/rem1"].token === tok, "a verified Play purchase is remembered for the account");
+  rr = await ck({ playNote: "Play billing error OperationError" }, "rem1"); let jj = await rr.json(); ok(rr.status === 200 && jj.via === "play", "later, with no purchase sent, the remembered one opens the app");
+  playV2[tok] = { subscriptionState: "SUBSCRIPTION_STATE_EXPIRED", lineItems: [{ productId: "cse_companion_yearly", expiryTime: new Date(Date.now() - 1000).toISOString() }] };
+  rr = await ck({}, "rem1"); ok(rr.status === 402, "an ended Play subscription no longer opens the app, even when remembered");
+  docs["trials/rem2"] = { start: 1 }; rr = await ck({}, "rem2"); ok(rr.status === 402, "another account does not get someone else's remembered purchase"); }
 const saved = env.CONTENT_MASTER; env.CONTENT_MASTER = ""; r = await ck({}, "dave"); ok(r.status === 503, "no key handed out when the lock is not set up"); env.CONTENT_MASTER = saved;
 r = await call("/nope", {}, null);
 ok(r.status === 404, "unknown path 404");

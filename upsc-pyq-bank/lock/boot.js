@@ -68,11 +68,21 @@ function signIn(){
 
 // ---- asking the server for the key ----
 var playNote = "";   // what this app window saw when it asked Google Play (sent along so a failed purchase can be traced)
+var boughtToken = "";   // the purchase code of a purchase made in this very window
+function playErr(step, e){ return "Play " + step + " " + String((e && e.name) || e).slice(0, 30) + " " + String((e && e.message) || "").slice(0, 60); }
 function playToken(){   // inside the Android app: the Google Play subscription, if there is one
+  if(boughtToken) return Promise.resolve(boughtToken);
   if(!window.getDigitalGoodsService){ playNote = "this window has no Google Play billing"; return Promise.resolve(""); }
-  return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
-    return svc.listPurchases().then(function(l){ var m = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; })[0]; playNote = m ? "" : "Play listed " + (l || []).length + " purchases, none for this app"; return m ? m.purchaseToken : ""; });
-  }).catch(function(e){ playNote = "Play billing error " + String((e && e.name) || e).slice(0, 40); return ""; });
+  var tries = 0;
+  function attempt(){   // Play's billing service can need a moment to connect: ask up to three times
+    return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
+      return svc.listPurchases().then(function(l){ var m = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; })[0]; playNote = m ? "" : "Play listed " + (l || []).length + " purchases, none for this app"; return m ? m.purchaseToken : ""; }, function(e){ throw {step: "list", e: e}; });
+    }, function(e){ throw {step: "start", e: e}; }).catch(function(x){
+      if(++tries < 3) return sleep(1500).then(attempt);
+      playNote = playErr(x && x.step || "billing", x && x.e || x); return "";
+    });
+  }
+  return attempt();
 }
 function trialHint(){ try{ var s = JSON.parse(localStorage.getItem("dossier.sub.v1") || "null"); return s && +s.t0 > 0 ? +s.t0 : 0; }catch(e){ return 0; } }
 function post(path, body, tok){
@@ -106,7 +116,7 @@ function payPlay(){
   return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
     var req = new PaymentRequest([{supportedMethods: "https://play.google.com/billing", data: {sku: "cse_companion_yearly"}}], {total: {label: "Total", amount: {currency: "INR", value: "0"}}});
     return req.show().then(function(res){
-      var t = res.details && res.details.purchaseToken;
+      var t = res.details && res.details.purchaseToken; if(t) boughtToken = t;   // used right away: Play may not list a purchase that was made a second ago
       return Promise.resolve(t ? svc.acknowledge(t, "onetime").catch(function(){}) : 0).then(function(){ return res.complete("success"); });
     });
   }).then(function(){ return run(); }, function(e){
