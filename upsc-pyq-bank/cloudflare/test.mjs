@@ -218,4 +218,10 @@ ok(r.status === 405, "GET refused");
   rr = await call("/order", {}, idToken("pd2")); ok(rr.status === 200, "website order allowed once the Google Play subscription has ended");
   rr = await call("/order", {}, idToken("pd3")); ok(rr.status === 200, "website order allowed when the account never used Google Play"); }
 
+// ---- the hidden per-account text mark
+{ const m = async (uid) => { docs["trials/" + uid] = { start: Date.now() }; const rr = await ck({}, uid); return (await rr.json()).mark; };
+  const m1 = await m("mk1"), m1b = await m("mk1"), m2 = await m("mk2");
+  ok(/^[0-9a-f]{6}$/.test(m1), "the key answer carries a 6 character account tag");
+  ok(m1 === m1b && m1 !== m2, "the tag is stable for one account and differs between accounts"); }
+
 console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);
