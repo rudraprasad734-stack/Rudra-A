@@ -121,7 +121,7 @@ function payPlay(){
     return req.show().then(function(res){
       step = "after";
       var t = res.details && res.details.purchaseToken; if(t) boughtToken = t;   // used right away: Play may not list a purchase that was made a second ago
-      var done = Promise.resolve(res.complete("success")).catch(function(){});   // close the Play sheet first: it must never wait on us
+      var done = Promise.race([Promise.resolve(res.complete("success")).catch(function(){}), new Promise(function(r){ setTimeout(r, 4000); })]);   // close the Play sheet first: it must never wait on us
       var ack = t ? Promise.race([svc.acknowledge(t, "onetime").catch(function(){}), new Promise(function(r){ setTimeout(r, 4000); })]).then(function(){ return user.getIdToken().then(function(tok){ return post("/playAck", {token: t}, tok); }).catch(function(){}); }) : 0;   // the server confirms it too: Play cancels an unconfirmed purchase
       return Promise.all([done, ack]);
     });
