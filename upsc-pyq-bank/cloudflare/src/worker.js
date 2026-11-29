@@ -50,9 +50,19 @@ async function playAck(env, token) {
 }
 
 // When a Google Play subscription token is live, its end time in ms (0 when it is not).
+// Google's current API (subscriptionsv2) is asked first because it answers for every kind of subscription (several plans and offers); the older one is the fallback.
+const PLAY_LIVE = ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "SUBSCRIPTION_STATE_CANCELED"];   // cancelled still means paid until the end date
 async function playExpiry(env, token) {
   if (!getPlayToken || playTokenFor !== env.FIREBASE_SERVICE_ACCOUNT) { getPlayToken = serviceTokenGetter(env.FIREBASE_SERVICE_ACCOUNT, undefined, "https://www.googleapis.com/auth/androidpublisher"); playTokenFor = env.FIREBASE_SERVICE_ACCOUNT; }
-  const r = await fetch("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + PLAY_PACKAGE + "/purchases/subscriptions/" + PLAY_SKU + "/tokens/" + encodeURIComponent(token), { headers: { Authorization: "Bearer " + await getPlayToken() } });
+  const root = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + PLAY_PACKAGE + "/purchases/", auth = { headers: { Authorization: "Bearer " + await getPlayToken() } };
+  const v2 = await fetch(root + "subscriptionsv2/tokens/" + encodeURIComponent(token), auth);
+  if (v2.ok) {
+    const j = await v2.json().catch(() => ({}));
+    if (PLAY_LIVE.indexOf(j.subscriptionState) < 0) return 0;
+    const li = (j.lineItems || []).filter((x) => x && x.productId === PLAY_SKU)[0];   // only our own product counts
+    return li ? Date.parse(li.expiryTime) || 0 : 0;
+  }
+  const r = await fetch(root + "subscriptions/" + PLAY_SKU + "/tokens/" + encodeURIComponent(token), auth);
   if (!r.ok) return 0;
   const j = await r.json().catch(() => ({}));
   return +j.expiryTimeMillis || 0;
