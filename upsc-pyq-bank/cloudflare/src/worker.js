@@ -101,8 +101,8 @@ export default {
       const req = { headers: { authorization: request.headers.get("Authorization") || "" }, body: await request.json().catch(() => ({})) };
       if (path === "/playAck") return json(await playAck(env, req.body && req.body.token), 200, cors);
       if (path === "/contentKey") {
-        const uid = await a.authUid(req);
-        return json(await contentKey({ env, uid, db: a.db, body: req.body || {}, now: Date.now(), playExpiry: (t) => playExpiry(env, t) }), 200, Object.assign({ "Cache-Control": "no-store" }, cors));
+        const who = await a.authUser(req), uid = who.uid;
+        return json(await contentKey({ env, uid, email: who.email, db: a.db, body: req.body || {}, now: Date.now(), playExpiry: (t) => playExpiry(env, t) }), 200, Object.assign({ "Cache-Control": "no-store" }, cors));
       }
       if (path === "/config") return json(await a.config(), 200, cors);
       if (path === "/order") return json(await a.order(req), 200, cors);

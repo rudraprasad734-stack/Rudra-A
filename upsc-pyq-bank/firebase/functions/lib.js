@@ -65,12 +65,13 @@ function makeApi(deps) {
     return x.length === y.length && crypto.timingSafeEqual(x, y);
   }
 
-  async function authUid(req) {
+  async function authUser(req) {   // {uid, email} of the signed-in person (email is "" unless Google has verified it)
     const h = (req.headers && (req.headers.authorization || req.headers.Authorization)) || "";
     const m = /^Bearer (.+)$/.exec(h);
     if (!m) throw httpError(401, "Please sign in first.");
-    try { return (await verifyIdToken(m[1])).uid; } catch (e) { throw httpError(401, "Please sign in again."); }
+    try { const u = await verifyIdToken(m[1]); return { uid: u.uid, email: u.email || "" }; } catch (e) { throw httpError(401, "Please sign in again."); }
   }
+  async function authUid(req) { return (await authUser(req)).uid; }
   function httpError(status, message) { const e = new Error(message); e.status = status; return e; }
 
   // POST /config  -> what the Pay button needs to show
@@ -135,7 +136,7 @@ function makeApi(deps) {
     return { ignored: true };
   }
 
-  return { config, order, verify, webhook, grant, revoke, httpError, authUid };
+  return { config, order, verify, webhook, grant, revoke, httpError, authUid, authUser };
 }
 
 module.exports = { makeApi };

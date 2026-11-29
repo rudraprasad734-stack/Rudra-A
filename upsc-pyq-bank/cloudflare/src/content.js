@@ -23,7 +23,7 @@ export async function deriveKey(master, version) {
 async function sha(text) { return Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).toString("hex"); }
 
 // db: {doc, runTransaction}; playExpiry(token) -> expiry in ms (0 when not a live subscription)
-export async function contentKey({ env, uid, db, body, now, playExpiry }) {
+export async function contentKey({ env, uid, email, db, body, now, playExpiry }) {
   const version = Math.max(1, parseInt(env.CONTENT_KEY_VERSION, 10) || 1);
   let until = 0, via = "";
   const ent = await db.runTransaction((tx) => tx.get(db.doc("entitlements/" + uid)));
@@ -38,7 +38,9 @@ export async function contentKey({ env, uid, db, body, now, playExpiry }) {
       if (owner === uid) { until = exp; via = "play"; }   // one Google Play purchase unlocks one account
     }
   }
-  if (!until) {
+  // Testing aid: accounts listed in TEST_NO_TRIAL_EMAILS (a deploy secret, comma separated) skip the free trial, so the paywall and the payment can be tried.
+  const noTrial = !!email && String(env.TEST_NO_TRIAL_EMAILS || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean).indexOf(email) >= 0;
+  if (!until && !noTrial) {
     const ref = db.doc("trials/" + uid);
     const hint = +(body && body.trialStart) || 0;   // an existing trial keeps its real start; a claimed start can only shorten a trial, never extend it
     const start = await db.runTransaction(async (tx) => {

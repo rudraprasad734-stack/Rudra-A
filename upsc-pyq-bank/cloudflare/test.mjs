@@ -170,6 +170,16 @@ r = await ck({ playToken: "x" }, "ivan2"); j = await r.json(); ok(r.status === 2
   [st] = await asK("v2-expired-token-dddddddddddddddd", "v2d"); ok(st === 402, "Play: an expired subscription gets no key");
   [st] = await asK("v2-other-product-token-eeeeeeeeeee", "v2e"); ok(st === 402, "Play: another product's purchase does not unlock the app");
   [st] = await asK("play-token-aaaaaaaaaaaaaaaaaaaa", "v2f"); ok(st === 402 || st === 200, "Play: a token only the older API knows still works (fallback)"); }
+
+// ---- tester accounts that skip the free trial (TEST_NO_TRIAL_EMAILS), so the paywall and Play payment can be tried
+{ env.TEST_NO_TRIAL_EMAILS = "Tester@Example.com, other@example.com";
+  const callAs = (uid, email, verified) => worker.fetch(new Request("https://pay.example/contentKey", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken(uid, { email, email_verified: verified }) }, body: "{}" }), env);
+  let rr = await callAs("tt1", "tester@example.com", true); ok(rr.status === 402 && !docs["trials/tt1"], "a listed tester gets no free trial (and none is recorded)");
+  rr = await callAs("tt2", "someone@example.com", true); ok(rr.status === 200, "everyone else still gets the trial");
+  rr = await callAs("tt3", "tester@example.com", false); ok(rr.status === 200, "an unverified email cannot use the tester switch");
+  docs["entitlements/tt4"] = { paidUntil: Date.now() + 50 * 86400000 };
+  rr = await callAs("tt4", "tester@example.com", true); ok(rr.status === 200, "a listed tester who has paid still gets the key");
+  delete env.TEST_NO_TRIAL_EMAILS; }
 const saved = env.CONTENT_MASTER; env.CONTENT_MASTER = ""; r = await ck({}, "dave"); ok(r.status === 503, "no key handed out when the lock is not set up"); env.CONTENT_MASTER = saved;
 r = await call("/nope", {}, null);
 ok(r.status === 404, "unknown path 404");

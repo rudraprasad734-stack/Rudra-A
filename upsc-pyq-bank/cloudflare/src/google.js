@@ -60,5 +60,5 @@ export async function verifyFirebaseToken(token, project, fetchFn) {
   const pub = await crypto.subtle.importKey("jwk", jwk, RS256, false, ["verify"]);
   const okSig = await crypto.subtle.verify(RS256.name, pub, unb64u(parts[2]), enc.encode(parts[0] + "." + parts[1]));
   if (!okSig) throw new Error("bad signature");
-  return { uid: body.sub };
+  return { uid: body.sub, email: body.email_verified === true && typeof body.email === "string" ? body.email.toLowerCase() : "" };
 }
