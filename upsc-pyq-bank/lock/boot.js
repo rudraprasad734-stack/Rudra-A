@@ -130,7 +130,12 @@ function payPlay(){
     return run();
   });
 }
+function hush(){   // the app may still be running behind the paywall (opened from the background): stop its sound
+  try{ if(typeof window.ambStop === "function") window.ambStop(); }catch(e){}
+  try{ Array.prototype.forEach.call(document.querySelectorAll("audio,video"), function(m){ try{ m.pause(); }catch(e){} }); }catch(e){}
+}
 function lockedScreen(err){
+  hush();
   var inApp = !!window.getDigitalGoodsService && (function(){ try{ return !window.matchMedia("(display-mode: browser)").matches; }catch(e){ return false; } })();
   var b = [[inApp ? "Subscribe on Google Play" : "Pay for one year", inApp ? payPlay : payWeb], ["Check again", function(){ return run(); }, 1]];
   gate("Your trial is complete", "Your plan, progress and streak are saved. Pick up exactly where you left off.", b, err);
