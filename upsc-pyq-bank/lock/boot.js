@@ -187,6 +187,8 @@ function noteEnt(rec){   // tell the app when the server has verified a payment 
   window.__cseServerPaid = (rec && (rec.via === "play" || rec.via === "web") && rec.until > Date.now()) ? rec.until : 0;
   try{ window.dispatchEvent(new Event("cse-paid")); }catch(e){}   // the app listens and re-checks its own subscription screen
 }
+function recheck(){ return (user && navigator.onLine !== false) ? fetchKey().then(function(){}, function(e){ if(e && e.status === 402){ noteEnt(null); return putKey(null); } if(e && e.status === 401) return putKey(null); }) : Promise.resolve(); }
+window.__cseRecheck = recheck;   // the app calls this from its Restore button
 function launch(rec){
   noteEnt(rec);
   busy("Opening your study space…");
@@ -205,6 +207,7 @@ function launch(rec){
     if(document.readyState === "complete") window.addEventListener = function(t, f, o){ if(t === "load"){ late.push(f); return; } return ael.call(this, t, f, o); };
     codes.forEach(function(c){ var s = document.createElement("script"); s.text = c.hasAttribute("data-c") ? code[c.getAttribute("data-c")] : c.textContent; c.parentNode.replaceChild(s, c); });
     window.addEventListener = ael; late.forEach(function(f){ try{ f.call(window, new Event("load")); }catch(e){} });
+    setInterval(recheck, 600000);   // and every 10 minutes while the app stays open, so a renewal or an end is noticed
     // renew the key quietly (or take it away if the trial ended or the year was refunded)
     if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, rec.via === undefined ? 1500 : 15000);
   });
