@@ -110,7 +110,7 @@ function payWeb(){
     }).then(function(r){ return post("/verify", {orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature}, tok); });
   }).then(function(){ return run(); }, function(e){
     if(e && e.dismissed) return;
-    return lockedScreen(e && e.failed ? "The payment did not go through. You have not been charged." : "We could not confirm the payment. If money was taken it is added within a few minutes; reopen the app to check.");
+    return lockedScreen(e && e.failed ? "The payment did not go through. You have not been charged." : (e && e.status === 409 && e.message) ? e.message : "We could not confirm the payment. If money was taken it is added within a few minutes; reopen the app to check.");
   });
 }
 function payPlay(){

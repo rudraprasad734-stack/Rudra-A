@@ -207,4 +207,15 @@ r = await call("/playAck", { token: "short" }); ok(r.status === 400, "Play confi
 r = await worker.fetch(new Request("https://pay.example/config"), env);
 ok(r.status === 405, "GET refused");
 
+// ---- no second payment on the website while a Google Play subscription is live
+{ const live = Date.now() + 100 * 86400000, mk = (state, exp) => ({ subscriptionState: state, lineItems: [{ productId: "cse_companion_yearly", expiryTime: new Date(exp).toISOString() }] });
+  playV2["pd-live-token-aaaaaaaaaaaaaaaaaaaa"] = mk("SUBSCRIPTION_STATE_ACTIVE", live);
+  playV2["pd-ended-token-bbbbbbbbbbbbbbbbbbb"] = mk("SUBSCRIPTION_STATE_EXPIRED", Date.now() - 1000);
+  docs["playsubs/pd1"] = { token: "pd-live-token-aaaaaaaaaaaaaaaaaaaa" };
+  let rr = await call("/order", {}, idToken("pd1")), jj = await rr.json();
+  ok(rr.status === 409 && /Google Play subscription/.test(jj.error), "website order refused while a Google Play subscription is live");
+  docs["playsubs/pd2"] = { token: "pd-ended-token-bbbbbbbbbbbbbbbbbbb" };
+  rr = await call("/order", {}, idToken("pd2")); ok(rr.status === 200, "website order allowed once the Google Play subscription has ended");
+  rr = await call("/order", {}, idToken("pd3")); ok(rr.status === 200, "website order allowed when the account never used Google Play"); }
+
 console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);
