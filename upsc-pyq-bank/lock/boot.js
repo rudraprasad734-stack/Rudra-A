@@ -68,6 +68,7 @@ function signIn(){
 
 // ---- asking the server for the key ----
 var playNote = "";   // what this app window saw when it asked Google Play (sent along so a failed purchase can be traced)
+var payNote = "";   // what went wrong in the purchase sheet in this window (kept, so a later check does not hide it)
 var otherTokens = [];   // every purchase code Play listed for this app (an old ended one can sit next to the live one)
 var boughtToken = "";   // the purchase code of a purchase made in this very window
 function playErr(step, e){ return "Play " + step + " " + String((e && e.name) || e).slice(0, 30) + " " + String((e && e.message) || "").slice(0, 60); }
@@ -92,7 +93,7 @@ function post(path, body, tok){
 }
 function fetchKey(){
   return user.getIdToken().then(function(tok){
-    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playTokens: otherTokens.filter(function(t){ return t && t !== pt; }).slice(0, 5), playNote: playNote, trialStart: trialHint()}, tok); });
+    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playTokens: otherTokens.filter(function(t){ return t && t !== pt; }).slice(0, 5), playNote: (payNote ? payNote + " | " : "") + playNote, trialStart: trialHint()}, tok); });
   }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid}; return putKey(rec).then(function(){ return rec; }); });
 }
 
@@ -125,8 +126,8 @@ function payPlay(){
       return Promise.all([done, ack]);
     });
   }).then(function(){ return run(); }, function(e){
-    if(e && e.name === "AbortError") return;
-    playNote = playErr(step, e);   // then ask the server anyway: the purchase may have gone through
+    if(e && e.name === "AbortError"){ payNote = "the Play sheet was closed at step " + step; return; }
+    payNote = playErr(step, e);   // then ask the server anyway: the purchase may have gone through
     return run();
   });
 }
