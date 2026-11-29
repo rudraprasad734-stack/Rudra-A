@@ -24,18 +24,23 @@ async function sha(text) { return Buffer.from(await crypto.subtle.digest("SHA-25
 
 // db: {doc, runTransaction}; playExpiry(token) -> expiry in ms (0 when not a live subscription)
 export async function contentKey({ env, uid, email, db, body, now, playExpiry }) {
+  const why = [];   // short, harmless reasons shown when the answer is "locked", so a failed Play purchase can be traced
   const version = Math.max(1, parseInt(env.CONTENT_KEY_VERSION, 10) || 1);
   let until = 0, via = "";
   const ent = await db.runTransaction((tx) => tx.get(db.doc("entitlements/" + uid)));
   const paid = ent.exists ? +ent.data().paidUntil || 0 : 0;
   if (paid > now) { until = paid; via = "web"; }
   const ptoken = String((body && body.playToken) || "");
+  const pnote = String((body && body.playNote) || "").replace(/[^\w .,:()\/-]/g, "").slice(0, 120);   // what the app itself saw when it asked Google Play
+  if (!until && !ptoken) why.push("no Google Play purchase was sent by the app" + (pnote ? " (" + pnote + ")" : ""));
+  if (!until && ptoken && !/^[\w.\-]{20,2000}$/.test(ptoken)) why.push("the Play purchase code looked wrong");
   if (!until && ptoken && /^[\w.\-]{20,2000}$/.test(ptoken)) {
-    const exp = await playExpiry(ptoken);
+    const exp = await playExpiry(ptoken, (m) => why.push(m));
+    if (exp > 0 && exp <= now) why.push("the Play subscription has already ended");
     if (exp > now) {
       const ref = db.doc("playtokens/" + await sha(ptoken));
       const owner = await db.runTransaction(async (tx) => { const d = await tx.get(ref); if (d.exists) return d.data().uid; tx.set(ref, { uid, at: now }); return uid; });
-      if (owner === uid) { until = exp; via = "play"; }   // one Google Play purchase unlocks one account
+      if (owner === uid) { until = exp; via = "play"; } else why.push("this Play purchase already unlocked a different account");   // one Google Play purchase unlocks one account
     }
   }
   // Testing aid: accounts listed in TEST_NO_TRIAL_EMAILS (a deploy secret, comma separated) skip the free trial, so the paywall and the payment can be tried.
@@ -53,6 +58,6 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry })
     const end = start + TRIAL_DAYS * DAY;
     if (end > now) { until = end; via = "trial"; }
   }
-  if (!until) throw fail(402, "Your trial has ended. Subscribe to continue.", { locked: true });
+  if (!until) throw fail(402, "Your trial has ended. Subscribe to continue.", { locked: true, why: why.join("; ").slice(0, 300) });
   return { key: await deriveKey(env.CONTENT_MASTER, version), until, via, v: version };
 }

@@ -180,6 +180,10 @@ r = await ck({ playToken: "x" }, "ivan2"); j = await r.json(); ok(r.status === 2
   docs["entitlements/tt4"] = { paidUntil: Date.now() + 50 * 86400000 };
   rr = await callAs("tt4", "tester@example.com", true); ok(rr.status === 200, "a listed tester who has paid still gets the key");
   delete env.TEST_NO_TRIAL_EMAILS; }
+{ docs["trials/why1"] = { start: 1 }; let rr = await ck({ playNote: "Play billing is not available here" }, "why1"), jj = await rr.json();
+  ok(rr.status === 402 && /no Google Play purchase/.test(jj.why) && /not available/.test(jj.why), "a locked answer says why (no Play purchase sent, with what the app saw)");
+  docs["trials/why2"] = { start: 1 }; playV2["why-hold-token-ffffffffffffffffffff"] = { subscriptionState: "SUBSCRIPTION_STATE_ON_HOLD", lineItems: [] };
+  rr = await ck({ playToken: "why-hold-token-ffffffffffffffffffff" }, "why2"); jj = await rr.json(); ok(rr.status === 402 && /ON_HOLD/.test(jj.why), "a locked answer names the Play state"); }
 const saved = env.CONTENT_MASTER; env.CONTENT_MASTER = ""; r = await ck({}, "dave"); ok(r.status === 503, "no key handed out when the lock is not set up"); env.CONTENT_MASTER = saved;
 r = await call("/nope", {}, null);
 ok(r.status === 404, "unknown path 404");
