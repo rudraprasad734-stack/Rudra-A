@@ -29,10 +29,51 @@ export async function accountMark(master, uid) {
   return Array.from(sig.slice(0, 3)).map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+// ---- Sharing alert: an email (through a GitHub issue) when one account looks shared.
+// It cannot see a leak itself (that happens outside the app). It sees one account asking for its key from many different networks or countries in a day.
+// It stays off until ALERT_GITHUB_TOKEN and ALERT_REPO are set. No IP address is stored: a network is kept only as a short code that cannot be turned back into an address.
+const SHARE_NETS = 10, SHARE_COUNTRIES = 3, ALERTS_PER_DAY = 20;
+async function netCode(master, ip) {
+  const ikm = masterBytes(master); if (!ikm) return "";
+  const k = await crypto.subtle.importKey("raw", ikm, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("net:" + String(ip))));
+  return Array.from(sig.slice(0, 4)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+export async function shareWatch({ env, uid, net, db, now }) {
+  const repo = String(env.ALERT_REPO || ""), token = String(env.ALERT_GITHUB_TOKEN || "");
+  if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo) || !net || !net.ip) return;   // switched off
+  const day = new Date(now + 330 * 60000).toISOString().slice(0, 10);   // the day in India
+  const code = await netCode(env.CONTENT_MASTER, net.ip); if (!code) return;
+  const country = /^[A-Z]{2}$/.test(net.country || "") ? net.country : "??";
+  const found = await db.runTransaction(async (tx) => {
+    const ref = db.doc("access/" + uid), d = await tx.get(ref);
+    let v = d.exists ? d.data() : {};
+    let nets = v.day === day && v.nets ? String(v.nets).split(",") : [], cs = v.day === day && v.countries ? String(v.countries).split(",") : [], alerted = v.day === day && v.alerted === true;
+    const newNet = nets.indexOf(code) < 0, newCountry = cs.indexOf(country) < 0;
+    if (!newNet && !newCountry) return null;   // nothing new today: no write at all
+    if (newNet && nets.length < 40) nets.push(code); if (newCountry && cs.length < 12) cs.push(country);
+    const hit = !alerted && (nets.length >= SHARE_NETS || cs.length >= SHARE_COUNTRIES);
+    tx.set(ref, { day, nets: nets.join(","), countries: cs.join(","), alerted: alerted || hit });
+    return hit ? { nets: nets.length, countries: cs.slice() } : null;
+  });
+  if (!found) return;
+  // a daily cap, so nothing can flood your inbox
+  const room = await db.runTransaction(async (tx) => { const ref = db.doc("access/_alerts"), d = await tx.get(ref); const n = d.exists && d.data().day === day ? +d.data().n || 0 : 0; if (n >= ALERTS_PER_DAY) return false; tx.set(ref, { day, n: n + 1 }); return true; });
+  if (!room) return;
+  const tag = await accountMark(env.CONTENT_MASTER, uid).catch(() => "");
+  const body = "One account asked for its content key from **" + found.nets + " different networks** and **" + found.countries.length + " country(ies)** (" + found.countries.join(", ") + ") today (India time, " + day + ").\n\n" +
+    "That can mean the account, or the key, is being shared. It can also be a student who travels or switches between Wi-Fi and mobile data, so look before you act.\n\n" +
+    "- Account id: `" + uid + "`" + (tag ? "\n- Hidden text tag of this account: `" + tag + "`" : "") + "\n" +
+    "- To see who it is: Firebase console > Authentication > Users > search the account id.\n\n" +
+    "Nothing was blocked. No IP addresses are stored; networks are kept only as short codes.";
+  const r = await fetch("https://api.github.com/repos/" + repo + "/issues", { method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "cse-companion-alerts", "Content-Type": "application/json" }, body: JSON.stringify({ title: "Possible account or key sharing: " + uid.slice(0, 12), body }) });
+  if (!r.ok) console.error("sharing alert: GitHub answered", r.status);
+}
+
 async function sha(text) { return Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).toString("hex"); }
 
 // db: {doc, runTransaction}; playExpiry(token) -> expiry in ms (0 when not a live subscription)
-export async function contentKey({ env, uid, email, db, body, now, playExpiry }) {
+export async function contentKey({ env, uid, email, db, body, now, playExpiry, net }) {
   const why = [];   // short, harmless reasons shown when the answer is "locked", so a failed Play purchase can be traced
   const version = Math.max(1, parseInt(env.CONTENT_KEY_VERSION, 10) || 1);
   let until = 0, via = "";
@@ -84,5 +125,6 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry })
     if (end > now) { until = end; via = "trial"; }
   }
   if (!until) throw fail(402, "Your trial has ended. Subscribe to continue.", { locked: true, why: why.join("; ").slice(0, 300) });
+  try { await shareWatch({ env, uid, net, db, now }); } catch (e) { console.error("sharing watch failed", String(e && e.message).slice(0, 80)); }   // an extra: it never blocks the key
   return { key: await deriveKey(env.CONTENT_MASTER, version), until, via, v: version, mark: await accountMark(env.CONTENT_MASTER, uid).catch(() => "") };   // the tag is only an extra: if it ever fails, the person still gets the key
 }

@@ -20,7 +20,7 @@ function idToken(uid, over) {
 }
 
 // fake network
-const playSubs = {}, playV2 = {}; const docs = {}, orders = {}, payments = {}; const acks = []; let txs = 0, conflictOnce = false, saTokenCalls = 0;
+const playSubs = {}, playV2 = {}; const docs = {}, orders = {}, payments = {}; const acks = []; const issues = []; let githubDown = false; let txs = 0, conflictOnce = false, saTokenCalls = 0;
 const toObj = (fields) => { const o = {}; for (const k in fields) { const f = fields[k]; o[k] = "stringValue" in f ? f.stringValue : "booleanValue" in f ? f.booleanValue : "integerValue" in f ? Number(f.integerValue) : f.doubleValue; } return o; };
 const fromObj = (o) => { const f = {}; for (const k in o) f[k] = typeof o[k] === "string" ? { stringValue: o[k] } : typeof o[k] === "boolean" ? { booleanValue: o[k] } : { integerValue: String(o[k]) }; return f; };
 const R = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -63,6 +63,7 @@ globalThis.fetch = async (url, init) => {
     }
     return t in playSubs ? R(200, { expiryTimeMillis: String(playSubs[t]) }) : R(404, {});
   }
+  if (url.startsWith("https://api.github.com/repos/")) { if (githubDown) return R(500, {}); issues.push(JSON.parse(body)); return R(201, {}); }
   throw new Error("unexpected fetch " + m + " " + url);
 };
 
@@ -228,5 +229,33 @@ ok(r.status === 405, "GET refused");
 { const real = crypto.subtle.sign; crypto.subtle.sign = async () => { throw new Error("boom"); };
   try { docs["trials/mk3"] = { start: Date.now() }; const rr = await ck({}, "mk3"), jj = await rr.json(); ok(rr.status === 200 && !!jj.key && jj.mark === "", "if the tag cannot be made, the key is still handed out (no tag)"); }
   finally { crypto.subtle.sign = real; } }
+
+// ---- sharing alert (GitHub issue = email): off until configured, quiet for normal use, loud for many networks or countries
+{ const ckNet = (uid, ip, country) => worker.fetch(new Request("https://pay.example/contentKey", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken(uid), "CF-Connecting-IP": ip, "CF-IPCountry": country }, body: "{}" }), env);
+  const mkTrial = (uid) => { docs["trials/" + uid] = { start: Date.now() }; };
+  // off: no token
+  mkTrial("sh0"); for (let i = 0; i < 12; i++) await ckNet("sh0", "10.0.0." + i, "IN");
+  ok(issues.length === 0 && !docs["access/sh0"], "sharing alert is off until the token is set (nothing stored, nothing sent)");
+  env.ALERT_GITHUB_TOKEN = "ghp_test"; env.ALERT_REPO = "owner/private-repo";
+  // normal use: a few networks in one country
+  mkTrial("sh1"); for (let i = 0; i < 6; i++) await ckNet("sh1", "10.1.0." + i, "IN");
+  ok(issues.length === 0, "a student on several networks in one country raises no alert");
+  // many networks
+  mkTrial("sh2"); for (let i = 0; i < 12; i++) await ckNet("sh2", "10.2.0." + i, "IN");
+  ok(issues.length === 1 && /sharing/i.test(issues[0].title) && issues[0].body.indexOf("sh2") >= 0, "10 different networks in a day raises one alert naming the account");
+  await ckNet("sh2", "10.2.9.9", "IN"); ok(issues.length === 1, "the same account is alerted only once a day");
+  // many countries
+  mkTrial("sh3"); await ckNet("sh3", "11.0.0.1", "IN"); await ckNet("sh3", "11.0.0.2", "US"); ok(issues.length === 1, "two countries is not yet an alert"); await ckNet("sh3", "11.0.0.3", "DE");
+  ok(issues.length === 2, "three countries in a day raises an alert");
+  // privacy: no raw address is stored
+  const stored = JSON.stringify(docs["access/sh2"] || {}); ok(!/10\.2\.0\./.test(stored) && /^[0-9a-f,]+$/.test((docs["access/sh2"] || {}).nets || ""), "no IP address is stored, only short codes");
+  // the alert is an extra: GitHub down never blocks the key
+  githubDown = true; mkTrial("sh4"); let last; for (let i = 0; i < 11; i++) last = await ckNet("sh4", "12.0.0." + i, "IN");
+  ok(last.status === 200 && !!(await last.json()).key, "if GitHub is down the key is still handed out");
+  githubDown = false;
+  // a daily cap protects the inbox
+  const before = issues.length; for (let a = 0; a < 25; a++) { mkTrial("cap" + a); for (let i = 0; i < 10; i++) await ckNet("cap" + a, "13." + a + ".0." + i, "IN"); }
+  ok(issues.length - before <= 18, "at most 20 alerts a day (" + (issues.length - before) + " more sent while testing the cap)");
+  delete env.ALERT_GITHUB_TOKEN; delete env.ALERT_REPO; }
 
 console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);
