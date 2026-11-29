@@ -30,23 +30,32 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry })
   const ent = await db.runTransaction((tx) => tx.get(db.doc("entitlements/" + uid)));
   const paid = ent.exists ? +ent.data().paidUntil || 0 : 0;
   if (paid > now) { until = paid; via = "web"; }
-  let ptoken = String((body && body.playToken) || "");
-  if (!until && !ptoken) {   // the app could not read its Play purchases this time: use the one this account bought earlier (it is checked with Google again below)
+  const okTok = (t) => typeof t === "string" && /^[\w.\-]{20,2000}$/.test(t);
+  const cands = [];   // every Play purchase code this account might hold (the app can list an old, ended one next to the live one)
+  const addTok = (t) => { t = String(t || ""); if (t && cands.indexOf(t) < 0 && cands.length < 6) cands.push(t); };
+  addTok(body && body.playToken);
+  if (body && Array.isArray(body.playTokens)) body.playTokens.slice(0, 5).forEach(addTok);
+  if (!until) {   // the one this account bought earlier is tried last (it is checked with Google again below)
     const saved = await db.runTransaction((tx) => tx.get(db.doc("playsubs/" + uid)));
-    if (saved.exists && saved.data().token) ptoken = String(saved.data().token);
+    if (saved.exists && saved.data().token) addTok(saved.data().token);
   }
   const pnote = String((body && body.playNote) || "").replace(/[^\w .,:()\/-]/g, "").slice(0, 120);   // what the app itself saw when it asked Google Play
-  if (!until && !ptoken) why.push("no Google Play purchase was sent by the app" + (pnote ? " (" + pnote + ")" : ""));
-  if (!until && ptoken && !/^[\w.\-]{20,2000}$/.test(ptoken)) why.push("the Play purchase code looked wrong");
-  if (!until && ptoken && /^[\w.\-]{20,2000}$/.test(ptoken)) {
-    const exp = await playExpiry(ptoken, (m) => why.push(m));
-    if (exp > 0 && exp <= now) why.push("the Play subscription has already ended");
-    if (exp > now) {
+  if (!until && !cands.length) why.push("no Google Play purchase was sent by the app" + (pnote ? " (" + pnote + ")" : ""));
+  if (!until && cands.length && !cands.some(okTok)) why.push("the Play purchase code looked wrong");
+  if (!until) {
+    let ptoken = "", best = 0, ended = false;
+    for (const t of cands.filter(okTok)) {
+      const exp = await playExpiry(t, (m) => why.push(m));
+      if (exp > 0 && exp <= now) ended = true;
+      if (exp > now && exp > best) { best = exp; ptoken = t; }
+    }
+    if (!best && ended) why.push("the Play subscription has already ended");
+    if (best > now) {
       const ref = db.doc("playtokens/" + await sha(ptoken));
       const owner = await db.runTransaction(async (tx) => { const d = await tx.get(ref); if (d.exists) return d.data().uid; tx.set(ref, { uid, at: now }); return uid; });
       if (owner === uid) {
-        until = exp; via = "play";
-        if (body && body.playToken) await db.runTransaction(async (tx) => { tx.set(db.doc("playsubs/" + uid), { token: ptoken, at: now }); });   // remembered, so a new phone or a reinstall works even if Play cannot list purchases
+        until = best; via = "play";
+        await db.runTransaction(async (tx) => { tx.set(db.doc("playsubs/" + uid), { token: ptoken, at: now }); });   // remembered, so a new phone or a reinstall works even if Play cannot list purchases
       } else why.push("this Play purchase already unlocked a different account");   // one Google Play purchase unlocks one account
     }
   }

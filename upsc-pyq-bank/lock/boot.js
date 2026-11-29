@@ -69,18 +69,18 @@ function signIn(){
 // ---- asking the server for the key ----
 var playNote = "";   // what this app window saw when it asked Google Play (sent along so a failed purchase can be traced)
 var payNote = "";   // what went wrong in the purchase sheet in this window (kept, so a later check does not hide it)
+var otherTokens = [];   // every purchase code Play listed for this app (an old ended one can sit next to the live one)
 var boughtToken = "";   // the purchase code of a purchase made in this very window
 function playErr(step, e){ return "Play " + step + " " + String((e && e.name) || e).slice(0, 30) + " " + String((e && e.message) || "").slice(0, 60); }
 function playToken(){   // inside the Android app: the Google Play subscription, if there is one
-  if(boughtToken) return Promise.resolve(boughtToken);
-  if(!window.getDigitalGoodsService){ playNote = "this window has no Google Play billing"; return Promise.resolve(""); }
+  if(!window.getDigitalGoodsService){ playNote = "this window has no Google Play billing"; return Promise.resolve(boughtToken); }
   var tries = 0;
   function attempt(){   // Play's billing service can need a moment to connect: ask up to three times
     return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
-      return svc.listPurchases().then(function(l){ var m = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; })[0]; playNote = m ? "" : "Play listed " + (l || []).length + " purchases, none for this app"; return m ? m.purchaseToken : ""; }, function(e){ throw {step: "list", e: e}; });
+      return svc.listPurchases().then(function(l){ var ms = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; }), m = ms[0]; otherTokens = ms.map(function(p){ return p.purchaseToken; }); playNote = m ? "" : "Play listed " + (l || []).length + " purchases, none for this app"; return boughtToken || (m ? m.purchaseToken : ""); }, function(e){ throw {step: "list", e: e}; });
     }, function(e){ throw {step: "start", e: e}; }).catch(function(x){
       if(++tries < 3) return sleep(1500).then(attempt);
-      playNote = playErr(x && x.step || "billing", x && x.e || x); return "";
+      playNote = playErr(x && x.step || "billing", x && x.e || x); return boughtToken;
     });
   }
   return attempt();
@@ -93,7 +93,7 @@ function post(path, body, tok){
 }
 function fetchKey(){
   return user.getIdToken().then(function(tok){
-    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playNote: (payNote ? payNote + " | " : "") + playNote, trialStart: trialHint()}, tok); });
+    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playTokens: otherTokens.filter(function(t){ return t && t !== pt; }).slice(0, 5), playNote: (payNote ? payNote + " | " : "") + playNote, trialStart: trialHint()}, tok); });
   }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid}; return putKey(rec).then(function(){ return rec; }); });
 }
 
@@ -131,7 +131,12 @@ function payPlay(){
     return run();
   });
 }
+function hush(){   // the app may still be running behind the paywall (opened from the background): stop its sound
+  try{ if(typeof window.ambStop === "function") window.ambStop(); }catch(e){}
+  try{ Array.prototype.forEach.call(document.querySelectorAll("audio,video"), function(m){ try{ m.pause(); }catch(e){} }); }catch(e){}
+}
 function lockedScreen(err){
+  hush();
   var inApp = !!window.getDigitalGoodsService && (function(){ try{ return !window.matchMedia("(display-mode: browser)").matches; }catch(e){ return false; } })();
   var b = [[inApp ? "Subscribe on Google Play" : "Pay for one year", inApp ? payPlay : payWeb], ["Check again", function(){ return run(); }, 1]];
   gate("Your trial is complete", "Your plan, progress and streak are saved. Pick up exactly where you left off.", b, err);
