@@ -113,16 +113,21 @@ function payWeb(){
   });
 }
 function payPlay(){
+  var step = "start";
   return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
+    step = "sheet";
     var req = new PaymentRequest([{supportedMethods: "https://play.google.com/billing", data: {sku: "cse_companion_yearly"}}], {total: {label: "Total", amount: {currency: "INR", value: "0"}}});
     return req.show().then(function(res){
+      step = "after";
       var t = res.details && res.details.purchaseToken; if(t) boughtToken = t;   // used right away: Play may not list a purchase that was made a second ago
-      var ack = t ? svc.acknowledge(t, "onetime").catch(function(){}).then(function(){ return user.getIdToken().then(function(tok){ return post("/playAck", {token: t}, tok); }).catch(function(){}); }) : 0;   // the server confirms it too: Play cancels an unconfirmed purchase
-      return Promise.resolve(ack).then(function(){ return res.complete("success"); });
+      var done = Promise.resolve(res.complete("success")).catch(function(){});   // close the Play sheet first: it must never wait on us
+      var ack = t ? Promise.race([svc.acknowledge(t, "onetime").catch(function(){}), new Promise(function(r){ setTimeout(r, 4000); })]).then(function(){ return user.getIdToken().then(function(tok){ return post("/playAck", {token: t}, tok); }).catch(function(){}); }) : 0;   // the server confirms it too: Play cancels an unconfirmed purchase
+      return Promise.all([done, ack]);
     });
   }).then(function(){ return run(); }, function(e){
     if(e && e.name === "AbortError") return;
-    return lockedScreen("The purchase did not go through. You have not been charged.");
+    playNote = playErr(step, e);   // then ask the server anyway: the purchase may have gone through
+    return run();
   });
 }
 function lockedScreen(err){
