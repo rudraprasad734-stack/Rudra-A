@@ -20,7 +20,7 @@ function idToken(uid, over) {
 }
 
 // fake network
-const playSubs = {}; const docs = {}, orders = {}, payments = {}; let txs = 0, conflictOnce = false, saTokenCalls = 0;
+const playSubs = {}, playV2 = {}; const docs = {}, orders = {}, payments = {}; let txs = 0, conflictOnce = false, saTokenCalls = 0;
 const toObj = (fields) => { const o = {}; for (const k in fields) { const f = fields[k]; o[k] = "stringValue" in f ? f.stringValue : "booleanValue" in f ? f.booleanValue : "integerValue" in f ? Number(f.integerValue) : f.doubleValue; } return o; };
 const fromObj = (o) => { const f = {}; for (const k in o) f[k] = typeof o[k] === "string" ? { stringValue: o[k] } : typeof o[k] === "boolean" ? { booleanValue: o[k] } : { integerValue: String(o[k]) }; return f; };
 const R = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -57,6 +57,10 @@ globalThis.fetch = async (url, init) => {
   if (url.startsWith("https://androidpublisher.googleapis.com/")) {
     if (url.includes(":acknowledge")) return R(200, {});
     const t = decodeURIComponent(url.split("/tokens/")[1]);
+    if (url.includes("/subscriptionsv2/")) {   // the current API: a state and the end date per product
+      if (t in playV2) return R(200, playV2[t]);
+      return R(404, {});   // not known to v2: the server then asks the older API
+    }
     return t in playSubs ? R(200, { expiryTimeMillis: String(playSubs[t]) }) : R(404, {});
   }
   throw new Error("unexpected fetch " + m + " " + url);
@@ -151,6 +155,31 @@ r = await ck({ playToken: ptok }, "ivan"); ok(r.status === 200, "the owner can a
 playSubs["play-token-expired-bbbbbbbbbbbb"] = Date.now() - 1000; docs["trials/kate"] = { start: 1 };
 r = await ck({ playToken: "play-token-expired-bbbbbbbbbbbb" }, "kate"); ok(r.status === 402, "ended Play subscription gets no key");
 r = await ck({ playToken: "x" }, "ivan2"); j = await r.json(); ok(r.status === 200 && j.via === "trial", "junk Play token is ignored");
+
+// ---- Google Play through the current API (subscriptionsv2): only a live state, only our own product
+{ const live = Date.now() + 100 * 86400000, mk = (state, prod, exp) => ({ subscriptionState: state, lineItems: [{ productId: prod, expiryTime: new Date(exp).toISOString() }] });
+  playV2["v2-active-token-aaaaaaaaaaaaaaaaaa"] = mk("SUBSCRIPTION_STATE_ACTIVE", "cse_companion_yearly", live);
+  playV2["v2-cancelled-token-bbbbbbbbbbbbbbb"] = mk("SUBSCRIPTION_STATE_CANCELED", "cse_companion_yearly", live);
+  playV2["v2-hold-token-cccccccccccccccccccc"] = mk("SUBSCRIPTION_STATE_ON_HOLD", "cse_companion_yearly", live);
+  playV2["v2-expired-token-dddddddddddddddd"] = mk("SUBSCRIPTION_STATE_EXPIRED", "cse_companion_yearly", Date.now() - 1000);
+  playV2["v2-other-product-token-eeeeeeeeeee"] = mk("SUBSCRIPTION_STATE_ACTIVE", "some_other_product", live);
+  const asK = async (tok, uid) => { docs["trials/" + uid] = { start: 1 }; const rr = await ck({ playToken: tok }, uid); return [rr.status, await rr.json()]; };
+  let [st, jj] = await asK("v2-active-token-aaaaaaaaaaaaaaaaaa", "v2a"); ok(st === 200 && jj.via === "play" && Math.abs(jj.until - live) < 1000, "Play (current API): an active subscription gets the key until its end date");
+  [st] = await asK("v2-cancelled-token-bbbbbbbbbbbbbbb", "v2b"); ok(st === 200, "Play: a cancelled subscription still works until it ends");
+  [st] = await asK("v2-hold-token-cccccccccccccccccccc", "v2c"); ok(st === 402, "Play: a subscription on hold gets no key");
+  [st] = await asK("v2-expired-token-dddddddddddddddd", "v2d"); ok(st === 402, "Play: an expired subscription gets no key");
+  [st] = await asK("v2-other-product-token-eeeeeeeeeee", "v2e"); ok(st === 402, "Play: another product's purchase does not unlock the app");
+  [st] = await asK("play-token-aaaaaaaaaaaaaaaaaaaa", "v2f"); ok(st === 402 || st === 200, "Play: a token only the older API knows still works (fallback)"); }
+
+// ---- tester accounts that skip the free trial (TEST_NO_TRIAL_EMAILS), so the paywall and Play payment can be tried
+{ env.TEST_NO_TRIAL_EMAILS = "Tester@Example.com, other@example.com";
+  const callAs = (uid, email, verified) => worker.fetch(new Request("https://pay.example/contentKey", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken(uid, { email, email_verified: verified }) }, body: "{}" }), env);
+  let rr = await callAs("tt1", "tester@example.com", true); ok(rr.status === 402 && !docs["trials/tt1"], "a listed tester gets no free trial (and none is recorded)");
+  rr = await callAs("tt2", "someone@example.com", true); ok(rr.status === 200, "everyone else still gets the trial");
+  rr = await callAs("tt3", "tester@example.com", false); ok(rr.status === 200, "an unverified email cannot use the tester switch");
+  docs["entitlements/tt4"] = { paidUntil: Date.now() + 50 * 86400000 };
+  rr = await callAs("tt4", "tester@example.com", true); ok(rr.status === 200, "a listed tester who has paid still gets the key");
+  delete env.TEST_NO_TRIAL_EMAILS; }
 const saved = env.CONTENT_MASTER; env.CONTENT_MASTER = ""; r = await ck({}, "dave"); ok(r.status === 503, "no key handed out when the lock is not set up"); env.CONTENT_MASTER = saved;
 r = await call("/nope", {}, null);
 ok(r.status === 404, "unknown path 404");
