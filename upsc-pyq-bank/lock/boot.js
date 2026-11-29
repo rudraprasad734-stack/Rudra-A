@@ -94,7 +94,7 @@ function post(path, body, tok){
 function fetchKey(){
   return user.getIdToken().then(function(tok){
     return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playTokens: otherTokens.filter(function(t){ return t && t !== pt; }).slice(0, 5), playNote: (payNote ? payNote + " | " : "") + playNote, trialStart: trialHint()}, tok); });
-  }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid, via: j.via || ""}; return putKey(rec).then(function(){ noteEnt(rec); return rec; }); });
+  }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid, via: j.via || "", mark: j.mark || ""}; return putKey(rec).then(function(){ noteEnt(rec); return rec; }); });
 }
 
 // ---- paying when the trial is over (the same two ways the app offers) ----
@@ -183,8 +183,28 @@ function files(){
     });
   });
 }
+// An invisible tag that belongs to this account is hidden in the long explanatory text of the daily, quiz and Crux files, so text copied out of the app and shared can be traced back to the account.
+// Only long plain-text fields get it (never question stems or anything that is matched or compared), and it does not change how anything looks.
+// Everything the app opens with window.__cseDec comes out tagged.
+var WM_KEYS = {news:1, ul:1, rows:1, p:1, d:1, why:1, insight:1};
+function wmEncode(hex){ var z = "\u2060"; for(var i=0;i<hex.length;i++){ var n = parseInt(hex.charAt(i), 16); for(var b=3;b>=0;b--) z += (n>>b & 1) ? "\u200c" : "\u200b"; } return z + "\u2060"; }
+function wmStr(s, tag){
+  if(typeof s!=="string" || s.length<120 || s.indexOf("<")>=0) return s;
+  var a = s.indexOf(". ", 20); if(a<0 || a>s.length-40) a = s.indexOf(" ", 20); if(a<0) return s;
+  var e = s.lastIndexOf(" ", s.length-12); if(e<=a) return s.slice(0, a+1)+tag+s.slice(a+1);
+  return s.slice(0, a+1)+tag+s.slice(a+1, e+1)+tag+s.slice(e+1);
+}
+function wmTree(o, key, tag){
+  if(typeof o==="string") return WM_KEYS[key] ? wmStr(o, tag) : o;
+  if(Array.isArray(o)){ for(var i=0;i<o.length;i++) o[i] = wmTree(o[i], key, tag); return o; }
+  if(o && typeof o==="object"){ for(var k in o) if(Object.prototype.hasOwnProperty.call(o, k)) o[k] = wmTree(o[k], k, tag); }
+  return o;
+}
+function wmApply(o){ var m = window.__cseMark; return /^[0-9a-f]{6}$/.test(m || "") ? wmTree(o, "", wmEncode(m)) : o; }
+function wmText(t){ var m = window.__cseMark; if(!/^[0-9a-f]{6}$/.test(m || "")) return t; try{ return JSON.stringify(wmTree(JSON.parse(t), "", wmEncode(m))); }catch(e){ return t; } }
 function noteEnt(rec){
-  window.__cseUntil = rec ? rec.until : 0;   // tell the app when the server has verified a payment (Google Play can fail to list a purchase the server can see)
+  window.__cseUntil = rec ? rec.until : 0;
+  window.__cseMark = (rec && /^[0-9a-f]{6}$/.test(rec.mark || "")) ? rec.mark : "";   // the hidden tag of this account (the app hides it in the long text it shows)   // tell the app when the server has verified a payment (Google Play can fail to list a purchase the server can see)
   window.__cseServerPaid = (rec && (rec.via === "play" || rec.via === "web") && rec.until > Date.now()) ? rec.until : 0;
   try{ window.dispatchEvent(new Event("cse-paid")); }catch(e){}   // the app listens and re-checks its own subscription screen
 }
@@ -194,7 +214,7 @@ function launch(rec){
   noteEnt(rec);
   busy("Opening your study space…");
   return importKey(rec.key).then(function(key){
-    window.__cseDec = function(buf){ return decrypt(key, buf); };   // the app opens the daily / quiz / Crux files with this
+    window.__cseDec = function(buf){ return decrypt(key, buf).then(wmText); };   // the app opens the daily / quiz / Crux files with this
     window.__cseDecRaw = function(buf){ return decryptRaw(key, buf); };   // and the sounds and figures with this
     return files().then(function(bufs){
       return Promise.all(Object.keys(bufs).map(function(id){ return decrypt(key, bufs[id]).then(function(t){ return [id, t]; }); }));
@@ -218,7 +238,7 @@ function launch(rec){
     setInterval(tick, 60000);
     document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") tick(); });
     // renew the key quietly (or take it away if the trial ended or the year was refunded)
-    if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, rec.via === undefined ? 1500 : 15000);
+    if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, (rec.via === undefined || !rec.mark) ? 1500 : 15000);
   });
 }
 

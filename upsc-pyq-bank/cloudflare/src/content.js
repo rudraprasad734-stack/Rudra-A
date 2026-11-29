@@ -20,6 +20,15 @@ export async function deriveKey(master, version) {
   return b64(bits);
 }
 
+// A short tag that belongs to one account (6 hex characters). The app hides it, invisibly, in the long text it shows, so text copied out of the app can be traced to the account.
+// Only someone who holds CONTENT_MASTER can turn a tag back into an account (see tools/trace-mark.mjs).
+export async function accountMark(master, uid) {
+  const ikm = masterBytes(master); if (!ikm) return "";
+  const k = await crypto.subtle.importKey("raw", ikm, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("mark:" + String(uid))));
+  return Array.from(sig.slice(0, 3)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 async function sha(text) { return Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).toString("hex"); }
 
 // db: {doc, runTransaction}; playExpiry(token) -> expiry in ms (0 when not a live subscription)
@@ -75,5 +84,5 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry })
     if (end > now) { until = end; via = "trial"; }
   }
   if (!until) throw fail(402, "Your trial has ended. Subscribe to continue.", { locked: true, why: why.join("; ").slice(0, 300) });
-  return { key: await deriveKey(env.CONTENT_MASTER, version), until, via, v: version };
+  return { key: await deriveKey(env.CONTENT_MASTER, version), until, via, v: version, mark: await accountMark(env.CONTENT_MASTER, uid).catch(() => "") };   // the tag is only an extra: if it ever fails, the person still gets the key
 }
