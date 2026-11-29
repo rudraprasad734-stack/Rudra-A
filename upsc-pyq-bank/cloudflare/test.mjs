@@ -171,6 +171,11 @@ r = await ck({ playToken: "x" }, "ivan2"); j = await r.json(); ok(r.status === 2
   [st] = await asK("v2-cancelled-token-bbbbbbbbbbbbbbb", "v2b"); ok(st === 200, "Play: a cancelled subscription still works until it ends");
   [st] = await asK("v2-hold-token-cccccccccccccccccccc", "v2c"); ok(st === 402, "Play: a subscription on hold gets no key");
   [st] = await asK("v2-expired-token-dddddddddddddddd", "v2d"); ok(st === 402, "Play: an expired subscription gets no key");
+  playV2["v2-live-two-token-hhhhhhhhhhhhhhhhh"] = mk("SUBSCRIPTION_STATE_ACTIVE", "cse_companion_yearly", live); playV2["v2-live-three-token-iiiiiiiiiiiiiiii"] = mk("SUBSCRIPTION_STATE_ACTIVE", "cse_companion_yearly", live);
+  { docs["trials/mt"] = { start: 1 }; let rr = await ck({ playToken: "v2-expired-token-dddddddddddddddd", playTokens: ["v2-live-two-token-hhhhhhhhhhhhhhhhh"] }, "mt"), jj2 = await rr.json();
+    ok(rr.status === 200 && jj2.via === "play", "Play: an ended purchase next to a live one still unlocks (every listed purchase is checked)");
+    docs["playsubs/mt2"] = { token: "v2-live-three-token-iiiiiiiiiiiiiiii" }; docs["trials/mt2"] = { start: 1 };
+    rr = await ck({ playToken: "v2-expired-token-dddddddddddddddd" }, "mt2"); ok(rr.status === 200, "Play: when the sent purchase has ended, the one remembered for the account is tried too"); }
   [st] = await asK("v2-other-product-token-eeeeeeeeeee", "v2e"); ok(st === 402, "Play: another product's purchase does not unlock the app");
   [st] = await asK("play-token-aaaaaaaaaaaaaaaaaaaa", "v2f"); ok(st === 402 || st === 200, "Play: a token only the older API knows still works (fallback)"); }
 
