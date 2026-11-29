@@ -20,7 +20,7 @@ function idToken(uid, over) {
 }
 
 // fake network
-const playSubs = {}, playV2 = {}; const docs = {}, orders = {}, payments = {}; let txs = 0, conflictOnce = false, saTokenCalls = 0;
+const playSubs = {}, playV2 = {}; const docs = {}, orders = {}, payments = {}; const acks = []; let txs = 0, conflictOnce = false, saTokenCalls = 0;
 const toObj = (fields) => { const o = {}; for (const k in fields) { const f = fields[k]; o[k] = "stringValue" in f ? f.stringValue : "booleanValue" in f ? f.booleanValue : "integerValue" in f ? Number(f.integerValue) : f.doubleValue; } return o; };
 const fromObj = (o) => { const f = {}; for (const k in o) f[k] = typeof o[k] === "string" ? { stringValue: o[k] } : typeof o[k] === "boolean" ? { booleanValue: o[k] } : { integerValue: String(o[k]) }; return f; };
 const R = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -55,7 +55,7 @@ globalThis.fetch = async (url, init) => {
     x = /^\/payments\/(.+)$/.exec(path); if (x) return R(200, payments[x[1]]);
   }
   if (url.startsWith("https://androidpublisher.googleapis.com/")) {
-    if (url.includes(":acknowledge")) return R(200, {});
+    if (url.includes(":acknowledge")) { acks.push(decodeURIComponent(url.split("/tokens/")[1].split(":")[0])); return R(200, {}); }
     const t = decodeURIComponent(url.split("/tokens/")[1]);
     if (url.includes("/subscriptionsv2/")) {   // the current API: a state and the end date per product
       if (t in playV2) return R(200, playV2[t]);
@@ -165,6 +165,9 @@ r = await ck({ playToken: "x" }, "ivan2"); j = await r.json(); ok(r.status === 2
   playV2["v2-other-product-token-eeeeeeeeeee"] = mk("SUBSCRIPTION_STATE_ACTIVE", "some_other_product", live);
   const asK = async (tok, uid) => { docs["trials/" + uid] = { start: 1 }; const rr = await ck({ playToken: tok }, uid); return [rr.status, await rr.json()]; };
   let [st, jj] = await asK("v2-active-token-aaaaaaaaaaaaaaaaaa", "v2a"); ok(st === 200 && jj.via === "play" && Math.abs(jj.until - live) < 1000, "Play (current API): an active subscription gets the key until its end date");
+  playV2["v2-pending-token-ggggggggggggggggg"] = Object.assign(mk("SUBSCRIPTION_STATE_ACTIVE", "cse_companion_yearly", live), { acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING" });
+  [st] = await asK("v2-pending-token-ggggggggggggggggg", "v2g"); ok(st === 200 && acks.indexOf("v2-pending-token-ggggggggggggggggg") >= 0, "Play: an unconfirmed purchase is confirmed by the server (else Play cancels it)");
+  ok(acks.indexOf("v2-active-token-aaaaaaaaaaaaaaaaaa") < 0, "Play: an already confirmed purchase is not confirmed again");
   [st] = await asK("v2-cancelled-token-bbbbbbbbbbbbbbb", "v2b"); ok(st === 200, "Play: a cancelled subscription still works until it ends");
   [st] = await asK("v2-hold-token-cccccccccccccccccccc", "v2c"); ok(st === 402, "Play: a subscription on hold gets no key");
   [st] = await asK("v2-expired-token-dddddddddddddddd", "v2d"); ok(st === 402, "Play: an expired subscription gets no key");

@@ -117,7 +117,8 @@ function payPlay(){
     var req = new PaymentRequest([{supportedMethods: "https://play.google.com/billing", data: {sku: "cse_companion_yearly"}}], {total: {label: "Total", amount: {currency: "INR", value: "0"}}});
     return req.show().then(function(res){
       var t = res.details && res.details.purchaseToken; if(t) boughtToken = t;   // used right away: Play may not list a purchase that was made a second ago
-      return Promise.resolve(t ? svc.acknowledge(t, "onetime").catch(function(){}) : 0).then(function(){ return res.complete("success"); });
+      var ack = t ? svc.acknowledge(t, "onetime").catch(function(){}).then(function(){ return user.getIdToken().then(function(tok){ return post("/playAck", {token: t}, tok); }).catch(function(){}); }) : 0;   // the server confirms it too: Play cancels an unconfirmed purchase
+      return Promise.resolve(ack).then(function(){ return res.complete("success"); });
     });
   }).then(function(){ return run(); }, function(e){
     if(e && e.name === "AbortError") return;

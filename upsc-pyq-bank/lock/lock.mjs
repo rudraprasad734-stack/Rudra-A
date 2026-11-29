@@ -94,5 +94,8 @@ fs.mkdirSync(path.join(out, "data"), { recursive: true });
 for (const f of fs.readdirSync(path.join(out, "data"))) if (f.endsWith(".bin")) fs.unlinkSync(path.join(out, "data", f));
 for (const [f, buf] of Object.entries(files)) fs.writeFileSync(path.join(out, "data", f), buf);
 fs.writeFileSync(path.join(out, "index.html"), html);
+// a changed page must change the cache name, or phones keep showing the old page for one more open
+{ const swOut = path.join(out, "sw.js");
+  if (fs.existsSync(swOut)) fs.writeFileSync(swOut, fs.readFileSync(swOut, "utf8").replace(/const CACHE_NAME = "([^"]+)"/, (m, n) => 'const CACHE_NAME = "' + n + "-" + crypto.createHash("sha256").update(html).digest("hex").slice(0, 8) + '"')); }
 const total = Object.values(files).reduce((s, b) => s + b.length, 0);
 console.log("locked " + Object.keys(man).length + " data blocks and " + nContent + " daily/quiz/crux files and " + nMedia + " figures/sounds: " + (total / 1e6).toFixed(2) + " MB encrypted; page " + (html.length / 1e6).toFixed(2) + " MB (was " + (fs.statSync(src).size / 1e6).toFixed(2) + " MB)");

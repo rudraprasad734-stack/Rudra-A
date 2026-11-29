@@ -61,6 +61,7 @@ async function playExpiry(env, token, note) {
     const j = await v2.json().catch(() => ({}));
     if (PLAY_LIVE.indexOf(j.subscriptionState) < 0) { note("Google says the subscription state is " + String(j.subscriptionState || "unknown").replace("SUBSCRIPTION_STATE_", "")); return 0; }
     const li = (j.lineItems || []).filter((x) => x && x.productId === PLAY_SKU)[0];   // only our own product counts
+    if (li && j.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") await playAck(env, token).catch(() => note("Google would not take the confirmation"));   // Play cancels unconfirmed purchases
     if (!li) note("the purchase is for another product: " + (j.lineItems || []).map((x) => x && x.productId).join(",").slice(0, 80));
     return li ? Date.parse(li.expiryTime) || 0 : 0;
   }
