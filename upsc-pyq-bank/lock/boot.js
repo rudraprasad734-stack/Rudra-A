@@ -68,18 +68,18 @@ function signIn(){
 
 // ---- asking the server for the key ----
 var playNote = "";   // what this app window saw when it asked Google Play (sent along so a failed purchase can be traced)
+var otherTokens = [];   // every purchase code Play listed for this app (an old ended one can sit next to the live one)
 var boughtToken = "";   // the purchase code of a purchase made in this very window
 function playErr(step, e){ return "Play " + step + " " + String((e && e.name) || e).slice(0, 30) + " " + String((e && e.message) || "").slice(0, 60); }
 function playToken(){   // inside the Android app: the Google Play subscription, if there is one
-  if(boughtToken) return Promise.resolve(boughtToken);
-  if(!window.getDigitalGoodsService){ playNote = "this window has no Google Play billing"; return Promise.resolve(""); }
+  if(!window.getDigitalGoodsService){ playNote = "this window has no Google Play billing"; return Promise.resolve(boughtToken); }
   var tries = 0;
   function attempt(){   // Play's billing service can need a moment to connect: ask up to three times
     return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
-      return svc.listPurchases().then(function(l){ var m = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; })[0]; playNote = m ? "" : "Play listed " + (l || []).length + " purchases, none for this app"; return m ? m.purchaseToken : ""; }, function(e){ throw {step: "list", e: e}; });
+      return svc.listPurchases().then(function(l){ var ms = (l || []).filter(function(p){ return p.itemId === "cse_companion_yearly"; }), m = ms[0]; otherTokens = ms.map(function(p){ return p.purchaseToken; }); playNote = m ? "" : "Play listed " + (l || []).length + " purchases, none for this app"; return boughtToken || (m ? m.purchaseToken : ""); }, function(e){ throw {step: "list", e: e}; });
     }, function(e){ throw {step: "start", e: e}; }).catch(function(x){
       if(++tries < 3) return sleep(1500).then(attempt);
-      playNote = playErr(x && x.step || "billing", x && x.e || x); return "";
+      playNote = playErr(x && x.step || "billing", x && x.e || x); return boughtToken;
     });
   }
   return attempt();
@@ -92,7 +92,7 @@ function post(path, body, tok){
 }
 function fetchKey(){
   return user.getIdToken().then(function(tok){
-    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playNote: playNote, trialStart: trialHint()}, tok); });
+    return playToken().then(function(pt){ return post("/contentKey", {playToken: pt, playTokens: otherTokens.filter(function(t){ return t && t !== pt; }).slice(0, 5), playNote: playNote, trialStart: trialHint()}, tok); });
   }).then(function(j){ var rec = {key: j.key, until: j.until, v: j.v, uid: user.uid}; return putKey(rec).then(function(){ return rec; }); });
 }
 
