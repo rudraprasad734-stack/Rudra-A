@@ -52,18 +52,21 @@ async function playAck(env, token) {
 // When a Google Play subscription token is live, its end time in ms (0 when it is not).
 // Google's current API (subscriptionsv2) is asked first because it answers for every kind of subscription (several plans and offers); the older one is the fallback.
 const PLAY_LIVE = ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "SUBSCRIPTION_STATE_CANCELED"];   // cancelled still means paid until the end date
-async function playExpiry(env, token) {
+async function playExpiry(env, token, note) {
+  note = note || (() => {});
   if (!getPlayToken || playTokenFor !== env.FIREBASE_SERVICE_ACCOUNT) { getPlayToken = serviceTokenGetter(env.FIREBASE_SERVICE_ACCOUNT, undefined, "https://www.googleapis.com/auth/androidpublisher"); playTokenFor = env.FIREBASE_SERVICE_ACCOUNT; }
   const root = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + PLAY_PACKAGE + "/purchases/", auth = { headers: { Authorization: "Bearer " + await getPlayToken() } };
   const v2 = await fetch(root + "subscriptionsv2/tokens/" + encodeURIComponent(token), auth);
   if (v2.ok) {
     const j = await v2.json().catch(() => ({}));
-    if (PLAY_LIVE.indexOf(j.subscriptionState) < 0) return 0;
+    if (PLAY_LIVE.indexOf(j.subscriptionState) < 0) { note("Google says the subscription state is " + String(j.subscriptionState || "unknown").replace("SUBSCRIPTION_STATE_", "")); return 0; }
     const li = (j.lineItems || []).filter((x) => x && x.productId === PLAY_SKU)[0];   // only our own product counts
+    if (!li) note("the purchase is for another product: " + (j.lineItems || []).map((x) => x && x.productId).join(",").slice(0, 80));
     return li ? Date.parse(li.expiryTime) || 0 : 0;
   }
+  note("Google subscriptionsv2 answered " + v2.status);
   const r = await fetch(root + "subscriptions/" + PLAY_SKU + "/tokens/" + encodeURIComponent(token), auth);
-  if (!r.ok) return 0;
+  if (!r.ok) { note("Google subscriptions answered " + r.status); return 0; }
   const j = await r.json().catch(() => ({}));
   return +j.expiryTimeMillis || 0;
 }
@@ -102,7 +105,7 @@ export default {
       if (path === "/playAck") return json(await playAck(env, req.body && req.body.token), 200, cors);
       if (path === "/contentKey") {
         const who = await a.authUser(req), uid = who.uid;
-        return json(await contentKey({ env, uid, email: who.email, db: a.db, body: req.body || {}, now: Date.now(), playExpiry: (t) => playExpiry(env, t) }), 200, Object.assign({ "Cache-Control": "no-store" }, cors));
+        return json(await contentKey({ env, uid, email: who.email, db: a.db, body: req.body || {}, now: Date.now(), playExpiry: (t, note) => playExpiry(env, t, note) }), 200, Object.assign({ "Cache-Control": "no-store" }, cors));
       }
       if (path === "/config") return json(await a.config(), 200, cors);
       if (path === "/order") return json(await a.order(req), 200, cors);
