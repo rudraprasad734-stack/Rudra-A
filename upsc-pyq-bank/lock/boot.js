@@ -27,9 +27,9 @@ var CSS = "#cseGate{position:fixed;inset:0;z-index:2147483000;background:#04161d
   "#cseGate button{display:block;width:100%;min-height:50px;margin:10px 0;padding:12px 18px;border:0;border-radius:14px;font:700 16px -apple-system,system-ui,sans-serif;background:#2de6d6;color:#04262c;cursor:pointer}" +
   "#cseGate button.s{background:transparent;color:#2de6d6;border:1px solid #2de6d655}#cseGate button[disabled]{opacity:.55}" +
   "#cseGate .e{color:#ff9a9a;font-size:14px;min-height:20px}#cseGate .f{font-size:12px;opacity:.7;margin-top:18px}#cseGate a{color:#46c8b9}";
-var busyT = 0, retryOnline = false;
+var busyT = 0, quietT = 0, retryOnline = false;
 function gate(h, p, btns, err){
-  clearTimeout(busyT);
+  clearTimeout(busyT); clearTimeout(quietT);
   var sp = $("splash"); if(sp && sp.parentNode){ sp.parentNode.removeChild(sp); document.documentElement.className = document.documentElement.className.replace(/\bsp-on\b/, ""); }
   if(!SHOW){ SHOW = true; var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); var d = document.createElement("div"); d.id = "cseGate"; document.body.appendChild(d); }
   var el = $("cseGate");
@@ -39,11 +39,13 @@ function gate(h, p, btns, err){
 }
 // While the app is opening, the start-up animation (splash) keeps playing: no text screen, no flicker. Only a real question (sign in, pay, a problem) replaces it.
 function busy(msg){
-  clearTimeout(busyT);
-  if(!($("splash") && !SHOW)){ gate("CSE Companion", msg, []); }
+  clearTimeout(busyT); clearTimeout(quietT);
+  // no splash (the app was reopened in the same visit): show nothing at first, so a fast open never flashes a text screen; the words appear only if it is slow
+  if(!($("splash") && !SHOW) && SHOW) gate("CSE Companion", msg, []);
+  else if(!$("splash")) quietT = setTimeout(function(){ if(running && !window.__cseReadyAt) gate("CSE Companion", msg, []); }, 1800);
   busyT = setTimeout(function(){ if(running) gate("Still working…", "This is taking longer than usual. Your plan and progress are safe.", [["Try again", function(){ location.reload(); }]]); }, 25000);
 }
-function hideGate(){ clearTimeout(busyT); retryOnline = false; var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
+function hideGate(){ clearTimeout(busyT); clearTimeout(quietT); retryOnline = false; var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
 
 // ---- Firebase sign-in (same project and same saved session as the app) ----
 function loadFb(){
