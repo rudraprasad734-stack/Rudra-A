@@ -27,7 +27,9 @@ var CSS = "#cseGate{position:fixed;inset:0;z-index:2147483000;background:#04161d
   "#cseGate button{display:block;width:100%;min-height:50px;margin:10px 0;padding:12px 18px;border:0;border-radius:14px;font:700 16px -apple-system,system-ui,sans-serif;background:#2de6d6;color:#04262c;cursor:pointer}" +
   "#cseGate button.s{background:transparent;color:#2de6d6;border:1px solid #2de6d655}#cseGate button[disabled]{opacity:.55}" +
   "#cseGate .e{color:#ff9a9a;font-size:14px;min-height:20px}#cseGate .f{font-size:12px;opacity:.7;margin-top:18px}#cseGate a{color:#46c8b9}";
+var busyT = 0, retryOnline = false;
 function gate(h, p, btns, err){
+  clearTimeout(busyT);
   var sp = $("splash"); if(sp && sp.parentNode){ sp.parentNode.removeChild(sp); document.documentElement.className = document.documentElement.className.replace(/\bsp-on\b/, ""); }
   if(!SHOW){ SHOW = true; var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); var d = document.createElement("div"); d.id = "cseGate"; document.body.appendChild(d); }
   var el = $("cseGate");
@@ -35,8 +37,13 @@ function gate(h, p, btns, err){
   el.querySelector("h1").textContent = h; el.querySelector("p").textContent = p; $("ge").textContent = err || "";
   btns.forEach(function(b){ var x = document.createElement("button"); x.type = "button"; x.textContent = b[0]; if(b[2]) x.className = "s"; x.addEventListener("click", function(){ x.disabled = true; Promise.resolve(b[1]()).then(function(){ x.disabled = false; }, function(){ x.disabled = false; }); }); $("gb").appendChild(x); });
 }
-function busy(msg){ gate("CSE Companion", msg, []); }
-function hideGate(){ var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
+// While the app is opening, the start-up animation (splash) keeps playing: no text screen, no flicker. Only a real question (sign in, pay, a problem) replaces it.
+function busy(msg){
+  clearTimeout(busyT);
+  if(!($("splash") && !SHOW)){ gate("CSE Companion", msg, []); }
+  busyT = setTimeout(function(){ if(running) gate("Still working…", "This is taking longer than usual. Your plan and progress are safe.", [["Try again", function(){ location.reload(); }]]); }, 25000);
+}
+function hideGate(){ clearTimeout(busyT); retryOnline = false; var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
 
 // ---- Firebase sign-in (same project and same saved session as the app) ----
 function loadFb(){
@@ -169,13 +176,15 @@ function startImages(){
   new MutationObserver(function(ms){ ms.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes, function(n){ if(n.nodeType === 1) scan(n); }); }); }).observe(document.documentElement, {childList: true, subtree: true});
   scan(document);
 }
+function fetchRetry(url){ return fetch(url).catch(function(){ return sleep(1200).then(function(){ return fetch(url); }); }).catch(function(e){ e.net = true; throw e; }); }   // one quiet second try on a network hiccup
+var preFiles = null;   // the data files start downloading while the saved key is still being read
 function files(){
   var ids = Object.keys(CFG.man);
   return (window.caches ? caches.open("cse-data") : Promise.resolve(null)).catch(function(){ return null; }).then(function(c){
     var out = {};
     return Promise.all(ids.map(function(id){
       var url = "./data/" + CFG.man[id];
-      return (c ? c.match(url) : Promise.resolve(null)).then(function(hit){ return hit || fetch(url).then(function(r){ if(!r.ok) throw new Error("download"); if(c) c.put(url, r.clone()).catch(function(){}); return r; }); })
+      return (c ? c.match(url) : Promise.resolve(null)).then(function(hit){ return hit || fetchRetry(url).then(function(r){ if(!r.ok){ var er = new Error("download"); er.http = r.status; throw er; } if(c) c.put(url, r.clone()).catch(function(){}); return r; }); })
         .then(function(r){ return r.arrayBuffer(); }).then(function(b){ out[id] = b; });
     })).then(function(){
       if(c) c.keys().then(function(ks){ ks.forEach(function(k){ var f = k.url.split("/data/")[1]; if(f && Object.keys(CFG.man).every(function(i){ return CFG.man[i] !== f; })) c.delete(k); }); }).catch(function(){});
@@ -210,13 +219,14 @@ function noteEnt(rec){
 }
 function recheck(){ return (user && navigator.onLine !== false) ? fetchKey().then(function(){}, function(e){ if(e && e.status === 402){ noteEnt(null); return putKey(null); } if(e && e.status === 401) return putKey(null); }) : Promise.resolve(); }
 window.__cseRecheck = recheck;   // the app calls this from its Restore button
-function launch(rec){
+function launch(rec, who){
   noteEnt(rec);
   busy("Opening your study space…");
   return importKey(rec.key).then(function(key){
     window.__cseDec = function(buf){ return decrypt(key, buf).then(wmText); };   // the app opens the daily / quiz / Crux files with this
     window.__cseDecRaw = function(buf){ return decryptRaw(key, buf); };   // and the sounds and figures with this
-    return files().then(function(bufs){
+    var pf = preFiles; preFiles = null;
+    return (pf || files()).catch(function(){ return files(); }).then(function(bufs){
       return Promise.all(Object.keys(bufs).map(function(id){ return decrypt(key, bufs[id]).then(function(t){ return [id, t]; }); }));
     });
   }).then(function(list){
@@ -238,19 +248,29 @@ function launch(rec){
     setInterval(tick, 60000);
     document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") tick(); });
     // renew the key quietly (or take it away if the trial ended or the year was refunded)
-    if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, (rec.via === undefined || !rec.mark) ? 1500 : 15000);
+    setTimeout(function(){ Promise.resolve(who).then(function(){ if(user && navigator.onLine !== false) return fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }); }, (rec.via === undefined || !rec.mark) ? 1500 : 15000);   // the subscription is checked quietly in the background
   });
 }
 
+function heal(){
+  try{ if(sessionStorage.getItem("cse.heal")) return false; sessionStorage.setItem("cse.heal", "1"); }catch(e){ return false; }
+  var jobs = [];
+  try{ if(window.caches) jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k.indexOf("cse-data") === 0 || k.indexOf("cse-companion") === 0; }).map(function(k){ return caches.delete(k); })); })); }catch(e){}
+  try{ if(navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); })); }catch(e){}
+  Promise.all(jobs.map(function(j){ return j.catch(function(){}); })).then(function(){ location.reload(); });
+  return true;
+}
+window.addEventListener("online", function(){ if(retryOnline && !running) run(); });
 var running = false;
 function run(){
   if(running) return Promise.resolve(); running = true;
   var fin = function(){ running = false; };
   return getKey().then(function(rec){
     if(rec && rec.until > Date.now() && rec.v === CFG.kv){
-      return whoami().catch(function(){ return null; }).then(function(u){ user = u; return launch(rec); });   // saved key: works offline; the person is looked up only to renew it later
+      var who = whoami().catch(function(){ return null; }).then(function(u){ user = u; return u; });   // saved key: the app opens at once, the person is looked up in the background
+      return launch(rec, who);
     }
-    if(navigator.onLine === false){ gate("Connect to the internet", "Open the app once while online to unlock your study space. After that it works offline.", [["Try again", function(){ return run(); }]]); return; }
+    if(navigator.onLine === false){ retryOnline = true; gate("Connect to the internet", "Open the app once while online to unlock your study space. After that it works offline.", [["Try again", function(){ return run(); }]]); return; }
     busy("Checking your account…");
     return whoami().then(function(u){
       user = u;
@@ -258,14 +278,17 @@ function run(){
       return fetchKey().then(launch, function(e){
         if(e && e.locked) return lockedScreen(e.why ? "Details: " + e.why : "");
         if(e && e.status === 401){ gate("Please sign in again", "Your sign-in has expired.", [["Continue with Google", signIn]]); return; }
-        gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || "");
+        retryOnline = true; gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || "");
       });
     });
   }).catch(function(e){
     // a key that no longer opens the files (changed on the server): forget it and ask again once
-    return putKey(null).then(function(){ gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || ""); });
+    // the page the phone saved is older than the files on the server (an update was just published): drop the saved copies and load the new page, once
+    if(e && e.http && heal()) return;
+    // a download problem never throws the saved key away; only a key that cannot open the files does
+    return ((e && (e.http || e.net)) ? Promise.resolve() : putKey(null)).then(function(){ retryOnline = true; gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || ""); });
   }).then(fin, fin);
 }
-function startGate(){ if(window.crypto && crypto.subtle && window.DecompressionStream && window.indexedDB) run(); else { gate("Please update your browser", "This app needs a newer version of your browser (Chrome 80+ or Safari 16.4+).", []); } }
+function startGate(){ if(window.crypto && crypto.subtle && window.DecompressionStream && window.indexedDB){ try{ preFiles = files(); preFiles.catch(function(){ preFiles = null; }); }catch(e){ preFiles = null; } run(); } else { gate("Please update your browser", "This app needs a newer version of your browser (Chrome 80+ or Safari 16.4+).", []); } }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", startGate); else startGate();
 })();
