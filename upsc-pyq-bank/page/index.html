@@ -1975,7 +1975,7 @@ html.sp-on #app,html.sp-on #toast{visibility:hidden}
 // keeps the key on the device so the app works offline, decrypts the files and then starts the app.
 (function(){
 "use strict";
-var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.fa0239709e.bin","d-data":"d-data.746bcd3449.bin","d-syllabus":"d-syllabus.81a0cc826d.bin","d-pyq":"d-pyq.0389ee6656.bin","d-freq":"d-freq.0b886cb611.bin","d-olmap":"d-olmap.1816d36228.bin","d-qmap":"d-qmap.1aceb683bc.bin","d-linkmap":"d-linkmap.7205544daa.bin","d-tiercache":"d-tiercache.f5e1ed417b.bin","d-tdcache":"d-tdcache.71719a1ee0.bin","d-extra":"d-extra.ae1f73ae24.bin","d-cases":"d-cases.2bb81b6043.bin","d-quotes":"d-quotes.1bb908ead3.bin","d-bank":"d-bank.07acf38054.bin","d-anthro":"d-anthro.0209ec5451.bin","d-agri":"d-agri.e430dbd110.bin","d-ahvs":"d-ahvs.171f8ec3ba.bin","d-zoology":"d-zoology.79f7eb8803.bin","d-statistics":"d-statistics.724536a5cb.bin","d-sociology":"d-sociology.8970bdf207.bin","d-public-admin":"d-public-admin.19ae8e51a0.bin","d-psychology":"d-psychology.2ca7ca04e3.bin","d-political-science":"d-political-science.1efeda8a70.bin","d-physics":"d-physics.0801f87f2d.bin","d-philosophy":"d-philosophy.64492466de.bin","d-medical":"d-medical.2ff21c691a.bin","d-mechanical":"d-mechanical.d477b2d317.bin","d-mathematics":"d-mathematics.b2f32ad47d.bin","d-management":"d-management.7c0252011c.bin","d-law":"d-law.9bfef830ca.bin","d-hist":"d-hist.685a7f00e6.bin","d-geol":"d-geol.75b327329d.bin","d-elec":"d-elec.512ac9ce33.bin","d-geog":"d-geog.5de818069f.bin","d-econ":"d-econ.bd7e4199d3.bin","d-comm":"d-comm.18fa939bd4.bin","d-chem":"d-chem.aeeab07472.bin","d-civil":"d-civil.5af9690596.bin","d-botany":"d-botany.a2fdef2be0.bin","c-0":"c-0.5436a95288.bin","c-1":"c-1.07bdf67c7e.bin","c-2":"c-2.c9e657bcec.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
+var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.5f0272d825.bin","d-data":"d-data.5c8bec9ea7.bin","d-syllabus":"d-syllabus.2a8144e296.bin","d-pyq":"d-pyq.a456769e80.bin","d-freq":"d-freq.528b6e2e39.bin","d-olmap":"d-olmap.b329a04c95.bin","d-qmap":"d-qmap.c90f541031.bin","d-linkmap":"d-linkmap.69c5f6da25.bin","d-tiercache":"d-tiercache.359b4e6a0f.bin","d-tdcache":"d-tdcache.1a98968375.bin","d-extra":"d-extra.3a896e91cf.bin","d-cases":"d-cases.3fbc32507d.bin","d-quotes":"d-quotes.ca9bd298a7.bin","d-bank":"d-bank.af4d7dd3c6.bin","d-anthro":"d-anthro.e4120232c9.bin","d-agri":"d-agri.c0fd133ba3.bin","d-ahvs":"d-ahvs.4ecd79193a.bin","d-zoology":"d-zoology.ce854766ab.bin","d-statistics":"d-statistics.46df56d360.bin","d-sociology":"d-sociology.795a29455e.bin","d-public-admin":"d-public-admin.b0ca63551c.bin","d-psychology":"d-psychology.7abbc10eea.bin","d-political-science":"d-political-science.0f3c93ca8e.bin","d-physics":"d-physics.aaa862eaad.bin","d-philosophy":"d-philosophy.1f27019505.bin","d-medical":"d-medical.814fd53e0d.bin","d-mechanical":"d-mechanical.5a8addba90.bin","d-mathematics":"d-mathematics.8137b062ff.bin","d-management":"d-management.14d841808e.bin","d-law":"d-law.fb072a8a30.bin","d-hist":"d-hist.076a1f7702.bin","d-geol":"d-geol.e5455a0123.bin","d-elec":"d-elec.2890ab5329.bin","d-geog":"d-geog.ac4ea5139b.bin","d-econ":"d-econ.f561600c5a.bin","d-comm":"d-comm.fe11f4dbfd.bin","d-chem":"d-chem.f55355ddf1.bin","d-civil":"d-civil.2c659f04c6.bin","d-botany":"d-botany.23694595eb.bin","c-0":"c-0.177394efd1.bin","c-1":"c-1.8e5c594f0b.bin","c-2":"c-2.313eede0cc.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
 window.__cseGate = 1;
 var DB = "cse.lock", SHOW = false, auth = null, fbm = null, user = null;
 
@@ -1999,7 +1999,9 @@ var CSS = "#cseGate{position:fixed;inset:0;z-index:2147483000;background:#04161d
   "#cseGate button{display:block;width:100%;min-height:50px;margin:10px 0;padding:12px 18px;border:0;border-radius:14px;font:700 16px -apple-system,system-ui,sans-serif;background:#2de6d6;color:#04262c;cursor:pointer}" +
   "#cseGate button.s{background:transparent;color:#2de6d6;border:1px solid #2de6d655}#cseGate button[disabled]{opacity:.55}" +
   "#cseGate .e{color:#ff9a9a;font-size:14px;min-height:20px}#cseGate .f{font-size:12px;opacity:.7;margin-top:18px}#cseGate a{color:#46c8b9}";
+var busyT = 0, quietT = 0, retryOnline = false;
 function gate(h, p, btns, err){
+  clearTimeout(busyT); clearTimeout(quietT);
   var sp = $("splash"); if(sp && sp.parentNode){ sp.parentNode.removeChild(sp); document.documentElement.className = document.documentElement.className.replace(/\bsp-on\b/, ""); }
   if(!SHOW){ SHOW = true; var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); var d = document.createElement("div"); d.id = "cseGate"; document.body.appendChild(d); }
   var el = $("cseGate");
@@ -2007,8 +2009,15 @@ function gate(h, p, btns, err){
   el.querySelector("h1").textContent = h; el.querySelector("p").textContent = p; $("ge").textContent = err || "";
   btns.forEach(function(b){ var x = document.createElement("button"); x.type = "button"; x.textContent = b[0]; if(b[2]) x.className = "s"; x.addEventListener("click", function(){ x.disabled = true; Promise.resolve(b[1]()).then(function(){ x.disabled = false; }, function(){ x.disabled = false; }); }); $("gb").appendChild(x); });
 }
-function busy(msg){ gate("CSE Companion", msg, []); }
-function hideGate(){ var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
+// While the app is opening, the start-up animation (splash) keeps playing: no text screen, no flicker. Only a real question (sign in, pay, a problem) replaces it.
+function busy(msg){
+  clearTimeout(busyT); clearTimeout(quietT);
+  // no splash (the app was reopened in the same visit): show nothing at first, so a fast open never flashes a text screen; the words appear only if it is slow
+  if(!($("splash") && !SHOW) && SHOW) gate("CSE Companion", msg, []);
+  else if(!$("splash")) quietT = setTimeout(function(){ if(running && !window.__cseReadyAt) gate("CSE Companion", msg, []); }, 1800);
+  busyT = setTimeout(function(){ if(running) gate("Still working…", "This is taking longer than usual. Your plan and progress are safe.", [["Try again", function(){ location.reload(); }]]); }, 25000);
+}
+function hideGate(){ autoTry = 0; clearTimeout(busyT); clearTimeout(quietT); retryOnline = false; var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
 
 // ---- Firebase sign-in (same project and same saved session as the app) ----
 function loadFb(){
@@ -2141,13 +2150,15 @@ function startImages(){
   new MutationObserver(function(ms){ ms.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes, function(n){ if(n.nodeType === 1) scan(n); }); }); }).observe(document.documentElement, {childList: true, subtree: true});
   scan(document);
 }
+function fetchRetry(url){ return fetch(url).catch(function(){ return sleep(1200).then(function(){ return fetch(url); }); }).catch(function(e){ e.net = true; throw e; }); }   // one quiet second try on a network hiccup
+var preFiles = null;   // the data files start downloading while the saved key is still being read
 function files(){
   var ids = Object.keys(CFG.man);
   return (window.caches ? caches.open("cse-data") : Promise.resolve(null)).catch(function(){ return null; }).then(function(c){
     var out = {};
     return Promise.all(ids.map(function(id){
       var url = "./data/" + CFG.man[id];
-      return (c ? c.match(url) : Promise.resolve(null)).then(function(hit){ return hit || fetch(url).then(function(r){ if(!r.ok) throw new Error("download"); if(c) c.put(url, r.clone()).catch(function(){}); return r; }); })
+      return (c ? c.match(url) : Promise.resolve(null)).then(function(hit){ return hit || fetchRetry(url).then(function(r){ if(!r.ok){ var er = new Error("download"); er.http = r.status; throw er; } if(c) c.put(url, r.clone()).catch(function(){}); return r; }); })
         .then(function(r){ return r.arrayBuffer(); }).then(function(b){ out[id] = b; });
     })).then(function(){
       if(c) c.keys().then(function(ks){ ks.forEach(function(k){ var f = k.url.split("/data/")[1]; if(f && Object.keys(CFG.man).every(function(i){ return CFG.man[i] !== f; })) c.delete(k); }); }).catch(function(){});
@@ -2182,13 +2193,14 @@ function noteEnt(rec){
 }
 function recheck(){ return (user && navigator.onLine !== false) ? fetchKey().then(function(){}, function(e){ if(e && e.status === 402){ noteEnt(null); return putKey(null); } if(e && e.status === 401) return putKey(null); }) : Promise.resolve(); }
 window.__cseRecheck = recheck;   // the app calls this from its Restore button
-function launch(rec){
+function launch(rec, who){
   noteEnt(rec);
   busy("Opening your study space…");
   return importKey(rec.key).then(function(key){
     window.__cseDec = function(buf){ return decrypt(key, buf).then(wmText); };   // the app opens the daily / quiz / Crux files with this
     window.__cseDecRaw = function(buf){ return decryptRaw(key, buf); };   // and the sounds and figures with this
-    return files().then(function(bufs){
+    var pf = preFiles; preFiles = null;
+    return (pf || files()).catch(function(){ return files(); }).then(function(bufs){
       return Promise.all(Object.keys(bufs).map(function(id){ return decrypt(key, bufs[id]).then(function(t){ return [id, t]; }); }));
     });
   }).then(function(list){
@@ -2210,35 +2222,64 @@ function launch(rec){
     setInterval(tick, 60000);
     document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") tick(); });
     // renew the key quietly (or take it away if the trial ended or the year was refunded)
-    if(user && navigator.onLine !== false) setTimeout(function(){ fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }, (rec.via === undefined || !rec.mark) ? 1500 : 15000);
+    setTimeout(function(){ Promise.resolve(who).then(function(){ if(user && navigator.onLine !== false) return fetchKey().catch(function(e){ if(e && (e.status === 402 || e.status === 401)){ putKey(null); } }); }); }, (rec.via === undefined || !rec.mark) ? 1500 : 15000);   // the subscription is checked quietly in the background
   });
 }
 
+// A short hiccup (the phone briefly says "offline" right as the app starts, one slow reply) must never show a problem screen:
+// wait / retry quietly first, and only say something if it lasts.
+var autoTry = 0;
+function waitOnline(ms){
+  return new Promise(function(res){
+    if(navigator.onLine !== false){ res(true); return; }
+    var t0 = Date.now(), iv = setInterval(function(){ if(navigator.onLine !== false){ clearInterval(iv); res(true); } else if(Date.now() - t0 >= ms){ clearInterval(iv); res(false); } }, 250);
+  });
+}
+function tryAgain(){ autoTry = 2; return run(); }
+function trouble(e){
+  if(autoTry < 2){ autoTry++; setTimeout(run, 1500 * autoTry); return; }
+  retryOnline = true; gate("Could not open the app", "Check your internet connection and try again.", [["Try again", tryAgain]], (e && e.message) || "");
+}
+function heal(){
+  try{ if(sessionStorage.getItem("cse.heal")) return false; sessionStorage.setItem("cse.heal", "1"); }catch(e){ return false; }
+  var jobs = [];
+  try{ if(window.caches) jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k.indexOf("cse-data") === 0 || k.indexOf("cse-companion") === 0; }).map(function(k){ return caches.delete(k); })); })); }catch(e){}
+  try{ if(navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); })); }catch(e){}
+  Promise.all(jobs.map(function(j){ return j.catch(function(){}); })).then(function(){ location.reload(); });
+  return true;
+}
+window.addEventListener("online", function(){ if(retryOnline && !running) run(); });
 var running = false;
 function run(){
   if(running) return Promise.resolve(); running = true;
   var fin = function(){ running = false; };
   return getKey().then(function(rec){
     if(rec && rec.until > Date.now() && rec.v === CFG.kv){
-      return whoami().catch(function(){ return null; }).then(function(u){ user = u; return launch(rec); });   // saved key: works offline; the person is looked up only to renew it later
+      var who = whoami().catch(function(){ return null; }).then(function(u){ user = u; return u; });   // saved key: the app opens at once, the person is looked up in the background
+      return launch(rec, who);
     }
-    if(navigator.onLine === false){ gate("Connect to the internet", "Open the app once while online to unlock your study space. After that it works offline.", [["Try again", function(){ return run(); }]]); return; }
     busy("Checking your account…");
-    return whoami().then(function(u){
+    return waitOnline(4000).then(function(on){
+      if(!on){ retryOnline = true; gate("Connect to the internet", "Open the app once while online to unlock your study space. After that it works offline.", [["Try again", tryAgain]]); return; }
+      return whoami().then(function(u){
       user = u;
       if(!u){ gate("Welcome to CSE Companion", "Sign in with Google to start your 14-day free trial. Your plan and progress are saved to your account.", [["Continue with Google", signIn]]); return; }
       return fetchKey().then(launch, function(e){
         if(e && e.locked) return lockedScreen(e.why ? "Details: " + e.why : "");
         if(e && e.status === 401){ gate("Please sign in again", "Your sign-in has expired.", [["Continue with Google", signIn]]); return; }
-        gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || "");
+        trouble(e);
+      });
       });
     });
   }).catch(function(e){
     // a key that no longer opens the files (changed on the server): forget it and ask again once
-    return putKey(null).then(function(){ gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || ""); });
+    // the page the phone saved is older than the files on the server (an update was just published): drop the saved copies and load the new page, once
+    if(e && e.http && heal()) return;
+    // a download problem never throws the saved key away; only a key that cannot open the files does
+    return ((e && (e.http || e.net)) ? Promise.resolve() : putKey(null)).then(function(){ trouble(e); });
   }).then(fin, fin);
 }
-function startGate(){ if(window.crypto && crypto.subtle && window.DecompressionStream && window.indexedDB) run(); else { gate("Please update your browser", "This app needs a newer version of your browser (Chrome 80+ or Safari 16.4+).", []); } }
+function startGate(){ if(window.crypto && crypto.subtle && window.DecompressionStream && window.indexedDB){ try{ preFiles = files(); preFiles.catch(function(){ preFiles = null; }); }catch(e){ preFiles = null; } run(); } else { gate("Please update your browser", "This app needs a newer version of your browser (Chrome 80+ or Safari 16.4+).", []); } }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", startGate); else startGate();
 })();
 
