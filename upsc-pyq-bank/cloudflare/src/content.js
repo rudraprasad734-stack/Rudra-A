@@ -73,11 +73,18 @@ export async function shareWatch({ env, uid, net, db, now }) {
 async function sha(text) { return Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).toString("hex"); }
 
 // db: {doc, runTransaction}; playExpiry(token) -> expiry in ms (0 when not a live subscription)
-export async function contentKey({ env, uid, email, db, body, now, playExpiry, net }) {
+export async function contentKey({ env, uid, email, db, body, now, playExpiry, net, refundCheck }) {
   const why = [];   // short, harmless reasons shown when the answer is "locked", so a failed Play purchase can be traced
   const version = Math.max(1, parseInt(env.CONTENT_KEY_VERSION, 10) || 1);
   let until = 0, via = "";
-  const ent = await db.runTransaction((tx) => tx.get(db.doc("entitlements/" + uid)));
+  let ent = await db.runTransaction((tx) => tx.get(db.doc("entitlements/" + uid)));
+  // A website payment is checked against Razorpay every 5 minutes: if it was refunded (and the refund message never reached us), the year is taken back here.
+  if (refundCheck && ent.exists && +ent.data().paidUntil > now && ent.data().lastPaymentId && !(+ent.data().refundCheckedAt > now - 300000)) {
+    const pid = String(ent.data().lastPaymentId);
+    await db.runTransaction(async (tx) => { tx.set(db.doc("entitlements/" + uid), { refundCheckedAt: now }, { merge: true }); });
+    let refunded = false; try { refunded = await refundCheck(pid); } catch (e) { console.error("refund check failed", String(e.message).slice(0, 80)); }
+    if (refunded) ent = await db.runTransaction((tx) => tx.get(db.doc("entitlements/" + uid)));
+  }
   const paid = ent.exists ? +ent.data().paidUntil || 0 : 0;
   if (paid > now) { until = paid; via = "web"; }
   const okTok = (t) => typeof t === "string" && /^[\w.\-]{20,2000}$/.test(t);

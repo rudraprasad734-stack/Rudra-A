@@ -106,7 +106,7 @@ export default {
       if (path === "/playAck") return json(await playAck(env, req.body && req.body.token), 200, cors);
       if (path === "/contentKey") {
         const who = await a.authUser(req), uid = who.uid;
-        return json(await contentKey({ env, uid, email: who.email, db: a.db, body: req.body || {}, now: Date.now(), playExpiry: (t, note) => playExpiry(env, t, note), net: { ip: request.headers.get("CF-Connecting-IP") || "", country: request.headers.get("CF-IPCountry") || "" } }), 200, Object.assign({ "Cache-Control": "no-store" }, cors));
+        return json(await contentKey({ env, uid, email: who.email, db: a.db, body: req.body || {}, now: Date.now(), playExpiry: (t, note) => playExpiry(env, t, note), refundCheck: async (pid) => { const p = await rzp(env, "GET", "/payments/" + encodeURIComponent(pid)); if (p && (p.status === "refunded" || (+p.amount_refunded > 0 && +p.amount_refunded >= +p.amount))) { await a.revoke(pid); return true; } return false; }, net: { ip: request.headers.get("CF-Connecting-IP") || "", country: request.headers.get("CF-IPCountry") || "" } }), 200, Object.assign({ "Cache-Control": "no-store" }, cors));
       }
       if (path === "/config") return json(await a.config(), 200, cors);
       if (path === "/order") {

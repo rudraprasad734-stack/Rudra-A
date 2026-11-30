@@ -122,6 +122,21 @@ r = await hook(refundBody, crypto.createHmac("sha256", env.RAZORPAY_WEBHOOK_SECR
 ok(r.status === 200 && docs["entitlements/carol"].paidUntil <= Date.now(), "refund takes the year back");
 ok(saTokenCalls === 1, "server token fetched once and reused");
 
+// ---- a refund whose message never reached us: the 5-minute check with Razorpay takes the year back
+r = await call("/order", {}, idToken("dora")); j = await r.json();
+payments.pay_3 = { id: "pay_3", order_id: j.orderId, status: "captured", amount: 29900 };
+const hookBody3 = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: payments.pay_3 } } });
+r = await hook(hookBody3, crypto.createHmac("sha256", env.RAZORPAY_WEBHOOK_SECRET).update(hookBody3).digest("hex"));
+r = await call("/contentKey", {}, idToken("dora")); j = await r.json();
+ok(r.status === 200 && j.via === "web", "paid on the website: the key is given");
+payments.pay_3.status = "refunded"; payments.pay_3.amount_refunded = 29900;   // refunded in the Razorpay dashboard, no message to us
+r = await call("/contentKey", {}, idToken("dora")); j = await r.json();
+ok(r.status === 200, "refund not noticed yet: the check runs only every 5 minutes");
+docs["entitlements/dora"].refundCheckedAt = 0;
+r = await call("/contentKey", {}, idToken("dora")); j = await r.json();
+ok(r.status === 402 || j.via !== "web", "refunded payment: the year is taken back (no web access any more)");
+ok(docs["entitlements/dora"].paidUntil <= Date.now(), "entitlement is gone after the refund check");
+
 // ---- master secret formats: 64 hex, or any strong text of 32+ characters (and nothing shorter)
 { const m = await import("./src/content.js");
   const a = await m.deriveKey("ab".repeat(32), 1), b = await m.deriveKey("Xy7!kQ2#pLm9$vRt4&zWn6@cHj8^sDf3", 1), c = await m.deriveKey("Xy7!kQ2#pLm9$vRt4&zWn6@cHj8^sDf3", 2);
