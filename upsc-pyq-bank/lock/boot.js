@@ -129,6 +129,10 @@ function payWeb(){
   });
 }
 function payPlay(){
+  // ask the server first: if this account has meanwhile got a paid year (website or Play), open the app instead of selling a second one
+  return Promise.race([fetchKey().then(function(){ return 1; }, function(){ return 0; }), sleep(2500).then(function(){ return 0; })]).then(function(paid){ return paid ? run() : payPlayNow(); });   // short wait, so the Play sheet still opens from the tap
+}
+function payPlayNow(){
   var step = "start";
   return window.getDigitalGoodsService("https://play.google.com/billing").then(function(svc){
     step = "sheet";
