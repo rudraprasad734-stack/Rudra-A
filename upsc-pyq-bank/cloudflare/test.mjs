@@ -134,7 +134,7 @@ r = await call("/contentKey", {}, idToken("dora")); j = await r.json();
 ok(r.status === 200, "refund not noticed yet: the check runs only every 5 minutes");
 docs["entitlements/dora"].refundCheckedAt = 0;
 r = await call("/contentKey", {}, idToken("dora")); j = await r.json();
-ok(r.status === 402 || j.via !== "web", "refunded payment: the year is taken back (no web access any more)");
+ok(r.status === 402, "refunded payment: the year is taken back and no fresh free trial is given");
 ok(docs["entitlements/dora"].paidUntil <= Date.now(), "entitlement is gone after the refund check");
 
 // ---- master secret formats: 64 hex, or any strong text of 32+ characters (and nothing shorter)

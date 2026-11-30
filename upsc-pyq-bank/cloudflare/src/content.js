@@ -118,12 +118,14 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry, n
   }
   // Testing aid: accounts listed in TEST_NO_TRIAL_EMAILS (a deploy secret, comma separated) skip the free trial, so the paywall and the payment can be tried.
   const noTrial = !!email && String(env.TEST_NO_TRIAL_EMAILS || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean).indexOf(email) >= 0;
+  const hadPaid = !!(ent && ent.exists && ent.data().lastPaymentId);
   if (!until && !noTrial) {
     const ref = db.doc("trials/" + uid);
     const hint = +(body && body.trialStart) || 0;   // an existing trial keeps its real start; a claimed start can only shorten a trial, never extend it
     const start = await db.runTransaction(async (tx) => {
       const d = await tx.get(ref);
       if (d.exists) return +d.data().start || now;
+      if (hadPaid) return 0;   // an account that has paid (even if it was refunded) does not get a fresh free trial
       const s = hint > 0 && hint < now ? hint : now;
       tx.set(ref, { start: s });
       return s;
