@@ -45,7 +45,7 @@ function busy(msg){
   else if(!$("splash")) quietT = setTimeout(function(){ if(running && !window.__cseReadyAt) gate("CSE Companion", msg, []); }, 1800);
   busyT = setTimeout(function(){ if(running) gate("Still working…", "This is taking longer than usual. Your plan and progress are safe.", [["Try again", function(){ location.reload(); }]]); }, 25000);
 }
-function hideGate(){ clearTimeout(busyT); clearTimeout(quietT); retryOnline = false; var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
+function hideGate(){ autoTry = 0; clearTimeout(busyT); clearTimeout(quietT); retryOnline = false; var el = $("cseGate"); if(el && el.parentNode) el.parentNode.removeChild(el); }
 
 // ---- Firebase sign-in (same project and same saved session as the app) ----
 function loadFb(){
@@ -254,6 +254,20 @@ function launch(rec, who){
   });
 }
 
+// A short hiccup (the phone briefly says "offline" right as the app starts, one slow reply) must never show a problem screen:
+// wait / retry quietly first, and only say something if it lasts.
+var autoTry = 0;
+function waitOnline(ms){
+  return new Promise(function(res){
+    if(navigator.onLine !== false){ res(true); return; }
+    var t0 = Date.now(), iv = setInterval(function(){ if(navigator.onLine !== false){ clearInterval(iv); res(true); } else if(Date.now() - t0 >= ms){ clearInterval(iv); res(false); } }, 250);
+  });
+}
+function tryAgain(){ autoTry = 2; return run(); }
+function trouble(e){
+  if(autoTry < 2){ autoTry++; setTimeout(run, 1500 * autoTry); return; }
+  retryOnline = true; gate("Could not open the app", "Check your internet connection and try again.", [["Try again", tryAgain]], (e && e.message) || "");
+}
 function heal(){
   try{ if(sessionStorage.getItem("cse.heal")) return false; sessionStorage.setItem("cse.heal", "1"); }catch(e){ return false; }
   var jobs = [];
@@ -272,15 +286,17 @@ function run(){
       var who = whoami().catch(function(){ return null; }).then(function(u){ user = u; return u; });   // saved key: the app opens at once, the person is looked up in the background
       return launch(rec, who);
     }
-    if(navigator.onLine === false){ retryOnline = true; gate("Connect to the internet", "Open the app once while online to unlock your study space. After that it works offline.", [["Try again", function(){ return run(); }]]); return; }
     busy("Checking your account…");
-    return whoami().then(function(u){
+    return waitOnline(4000).then(function(on){
+      if(!on){ retryOnline = true; gate("Connect to the internet", "Open the app once while online to unlock your study space. After that it works offline.", [["Try again", tryAgain]]); return; }
+      return whoami().then(function(u){
       user = u;
       if(!u){ gate("Welcome to CSE Companion", "Sign in with Google to start your 14-day free trial. Your plan and progress are saved to your account.", [["Continue with Google", signIn]]); return; }
       return fetchKey().then(launch, function(e){
         if(e && e.locked) return lockedScreen(e.why ? "Details: " + e.why : "");
         if(e && e.status === 401){ gate("Please sign in again", "Your sign-in has expired.", [["Continue with Google", signIn]]); return; }
-        retryOnline = true; gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || "");
+        trouble(e);
+      });
       });
     });
   }).catch(function(e){
@@ -288,7 +304,7 @@ function run(){
     // the page the phone saved is older than the files on the server (an update was just published): drop the saved copies and load the new page, once
     if(e && e.http && heal()) return;
     // a download problem never throws the saved key away; only a key that cannot open the files does
-    return ((e && (e.http || e.net)) ? Promise.resolve() : putKey(null)).then(function(){ retryOnline = true; gate("Could not open the app", "Check your internet connection and try again.", [["Try again", function(){ return run(); }]], (e && e.message) || ""); });
+    return ((e && (e.http || e.net)) ? Promise.resolve() : putKey(null)).then(function(){ trouble(e); });
   }).then(fin, fin);
 }
 function startGate(){ if(window.crypto && crypto.subtle && window.DecompressionStream && window.indexedDB){ try{ preFiles = files(); preFiles.catch(function(){ preFiles = null; }); }catch(e){ preFiles = null; } run(); } else { gate("Please update your browser", "This app needs a newer version of your browser (Chrome 80+ or Safari 16.4+).", []); } }
