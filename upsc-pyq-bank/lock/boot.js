@@ -35,7 +35,7 @@ function gate(h, p, btns, err){
   var el = $("cseGate");
   el.innerHTML = '<div class="g"><img src="./icon-192.png" alt=""><h1></h1><p></p><div id="gb"></div><div class="e" id="ge" role="alert"></div><div class="f"><a href="./terms.html">Terms</a> · <a href="./refund.html">Refunds</a> · <a href="./privacy.html">Privacy</a></div></div>';
   el.querySelector("h1").textContent = h; el.querySelector("p").textContent = p; $("ge").textContent = err || "";
-  btns.forEach(function(b){ var x = document.createElement("button"); x.type = "button"; x.textContent = b[0]; if(b[2]) x.className = "s"; x.addEventListener("click", function(){ x.disabled = true; Promise.resolve(b[1]()).then(function(){ x.disabled = false; }, function(){ x.disabled = false; }); }); $("gb").appendChild(x); });
+  btns.forEach(function(b){ var x = document.createElement("button"); x.type = "button"; x.textContent = b[0]; if(b[2]) x.className = "s"; x.addEventListener("click", function(){ x.disabled = true; Promise.resolve(b[1]()).then(function(){ x.disabled = false; }, function(e){ x.disabled = false; var g = $("ge"); if(g && e && e.message && !e.code) g.textContent = e.message; }); }); $("gb").appendChild(x); });
 }
 // While the app is opening, the start-up animation (splash) keeps playing: no text screen, no flicker. Only a real question (sign in, pay, a problem) replaces it.
 function busy(msg){
@@ -52,7 +52,9 @@ function loadFb(){
   if(fbm) return Promise.resolve(fbm);
   var imp = new Function("u", "return import(u)"), b = "https://www.gstatic.com/firebasejs/" + CFG.ver + "/";
   return Promise.all([imp(b + "firebase-app.js"), imp(b + "firebase-auth.js")]).then(function(x){
-    fbm = {app: x[0], auth: x[1]}; auth = fbm.auth.getAuth(fbm.app.initializeApp(CFG.fb)); return fbm;
+    fbm = {app: x[0], auth: x[1]}; auth = fbm.auth.getAuth(fbm.app.initializeApp(CFG.fb));
+    try{ fbm.auth.getRedirectResult(auth).catch(function(){}); }catch(e){}   // warms up the sign-in window so iPhone Safari lets it open when the button is tapped
+    return fbm;
   });
 }
 function whoami(){   // the signed-in person (a saved session comes back within a moment), or null
@@ -68,7 +70,11 @@ function signIn(){
     var prov = new m.auth.GoogleAuthProvider();
     return m.auth.signInWithPopup(auth, prov).catch(function(e){
       var c = e && e.code;
-      if(c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment" || c === "auth/web-storage-unsupported") return m.auth.signInWithRedirect(auth, prov);
+      if(c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment" || c === "auth/web-storage-unsupported"){
+        // iPhone / iPad: the redirect way loses its state there ("missing initial state"), so ask for the sign-in window to be allowed instead
+        if(/iPad|iPhone|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)){ var er = new Error("Your browser blocked the sign-in window. Allow pop-ups for csecompanion.in (Settings, Safari), then tap again."); throw er; }
+        return m.auth.signInWithRedirect(auth, prov);
+      }
       if(c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return null;
       throw e;
     });
