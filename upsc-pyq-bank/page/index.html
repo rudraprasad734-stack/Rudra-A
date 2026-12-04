@@ -2038,7 +2038,7 @@ html.sp-on #app,html.sp-on #toast{visibility:hidden}
 // keeps the key on the device so the app works offline, decrypts the files and then starts the app.
 (function(){
 "use strict";
-var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.62b2e02e94.bin","d-data":"d-data.c0f7df4a59.bin","d-syllabus":"d-syllabus.267c46a13d.bin","d-pyq":"d-pyq.08dfe70598.bin","d-freq":"d-freq.5faeeeca30.bin","d-olmap":"d-olmap.713fa547fb.bin","d-qmap":"d-qmap.6ad2a35dd4.bin","d-linkmap":"d-linkmap.a5ff4946af.bin","d-tiercache":"d-tiercache.c836b04977.bin","d-tdcache":"d-tdcache.bf774e0675.bin","d-extra":"d-extra.86840c610a.bin","d-cases":"d-cases.33ddf4f219.bin","d-quotes":"d-quotes.478bcc1d3d.bin","d-bank":"d-bank.537304b5d6.bin","d-anthro":"d-anthro.c7fb52fdb1.bin","d-agri":"d-agri.e00c2cd14c.bin","d-ahvs":"d-ahvs.38f4192d59.bin","d-zoology":"d-zoology.0efe66313a.bin","d-statistics":"d-statistics.a97691713b.bin","d-sociology":"d-sociology.ba2fc6223f.bin","d-public-admin":"d-public-admin.64066eb04d.bin","d-psychology":"d-psychology.0c4b8a7641.bin","d-political-science":"d-political-science.3a936c45ae.bin","d-physics":"d-physics.0523d513b3.bin","d-philosophy":"d-philosophy.b37651c33f.bin","d-medical":"d-medical.0d099e5a99.bin","d-mechanical":"d-mechanical.4d35773f56.bin","d-mathematics":"d-mathematics.a259c86a2f.bin","d-management":"d-management.ec15cff6fd.bin","d-law":"d-law.87479cacd7.bin","d-hist":"d-hist.15723796aa.bin","d-geol":"d-geol.fd509be022.bin","d-elec":"d-elec.c00ad0df79.bin","d-geog":"d-geog.25143bcb29.bin","d-econ":"d-econ.82999dc955.bin","d-comm":"d-comm.1ab416c092.bin","d-chem":"d-chem.3921c3c5ac.bin","d-civil":"d-civil.e4e74d6ad3.bin","d-botany":"d-botany.e0fa9e82ab.bin","c-0":"c-0.5663a03521.bin","c-1":"c-1.b6b63f5489.bin","c-2":"c-2.aa113ef569.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
+var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.b960ed6efc.bin","d-data":"d-data.841d7cb589.bin","d-syllabus":"d-syllabus.47c4e2ad06.bin","d-pyq":"d-pyq.a0091644de.bin","d-freq":"d-freq.6eed9115fb.bin","d-olmap":"d-olmap.e818978345.bin","d-qmap":"d-qmap.5aac5d1b8a.bin","d-linkmap":"d-linkmap.88534ccc8c.bin","d-tiercache":"d-tiercache.0d2f3cc914.bin","d-tdcache":"d-tdcache.5af7c1220f.bin","d-extra":"d-extra.3da83a99a2.bin","d-cases":"d-cases.18837143db.bin","d-quotes":"d-quotes.721899c0a1.bin","d-bank":"d-bank.8445ca8ed1.bin","d-anthro":"d-anthro.866897ecbd.bin","d-agri":"d-agri.57c1c5eec6.bin","d-ahvs":"d-ahvs.9436498756.bin","d-zoology":"d-zoology.c1c404659d.bin","d-statistics":"d-statistics.e7a72c740d.bin","d-sociology":"d-sociology.2342bdb887.bin","d-public-admin":"d-public-admin.acbfc2aa57.bin","d-psychology":"d-psychology.19ab4daeb1.bin","d-political-science":"d-political-science.0ddf239f0b.bin","d-physics":"d-physics.af1871c8ec.bin","d-philosophy":"d-philosophy.68ad069137.bin","d-medical":"d-medical.ac4a17fd54.bin","d-mechanical":"d-mechanical.45e842d91c.bin","d-mathematics":"d-mathematics.57248dac75.bin","d-management":"d-management.e0341cd407.bin","d-law":"d-law.7888069672.bin","d-hist":"d-hist.8ed7ff87f7.bin","d-geol":"d-geol.8ece91b7a8.bin","d-elec":"d-elec.722a79f552.bin","d-geog":"d-geog.10a5930716.bin","d-econ":"d-econ.b46a25a798.bin","d-comm":"d-comm.ec16e2a2d7.bin","d-chem":"d-chem.e9450b93cb.bin","d-civil":"d-civil.2bed259688.bin","d-botany":"d-botany.b525a0a70c.bin","c-0":"c-0.35c76e370d.bin","c-1":"c-1.da044e1b37.bin","c-2":"c-2.3f058f2d12.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
 window.__cseGate = 1;
 var DB = "cse.lock", SHOW = false, auth = null, fbm = null, fbp = null, user = null;
 
@@ -2293,8 +2293,12 @@ function fetchRetry(url){   // up to 4 tries, a little longer apart each time
   return go();
 }
 var preFiles = null;   // the data files start downloading while the saved key is still being read
-function files(){
-  var ids = Object.keys(CFG.man);
+// Heavy data the app reads only after it is open (the question bank, the quote bank and the optional-subject lists): loaded in the background
+var LATE_RE = /^d-(quotes|bank|anthro|agri|ahvs|zoology|statistics|sociology|public-admin|psychology|political-science|physics|philosophy|medical|mechanical|mathematics|management|law|hist|geol|elec|geog|econ|comm|chem|civil|botany)$/;
+function coreIds(){ return Object.keys(CFG.man).filter(function(i){ return !LATE_RE.test(i); }); }
+function lateIds(){ return Object.keys(CFG.man).filter(function(i){ return LATE_RE.test(i); }); }
+function files(ids){
+  ids = ids || coreIds();
   return (window.caches ? caches.open("cse-data") : Promise.resolve(null)).catch(function(){ return null; }).then(function(c){
     var out = {}, next = 0;
     function one(id){
@@ -2343,10 +2347,27 @@ function noteEnt(rec){
 }
 function recheck(){ return (user && navigator.onLine !== false) ? fetchKey().then(function(){}, function(e){ if(e && e.status === 402){ noteEnt(null); return putKey(null); } if(e && e.status === 401) return putKey(null); }) : Promise.resolve(); }
 window.__cseRecheck = recheck;   // the app calls this from its Restore button
+// After the app is open: download, open and add the heavy data, then tell the app (it draws again by itself). A failure is retried quietly; nothing blocks the screen.
+function loadLate(key, tries){
+  tries = tries || 0;
+  var ids = lateIds();
+  if(!ids.length){ try{ window.__lateRelease(); }catch(e){} return; }
+  files(ids).then(function(bufs){
+    return Promise.all(Object.keys(bufs).map(function(id){ return decrypt(key, bufs[id]).then(function(t){ return [id, t]; }); }));
+  }).then(function(list){
+    list.forEach(function(x){ if(document.getElementById(x[0])) return; var el = document.createElement("script"); el.type = "application/json"; el.id = x[0]; el.textContent = x[1]; document.body.appendChild(el); });
+    try{ window.__lateRelease(); }catch(e){}
+  }).catch(function(){
+    if(tries < 6) setTimeout(function(){ loadLate(key, tries + 1); }, 4000 * (tries + 1));
+    else window.addEventListener("online", function(){ loadLate(key, 0); }, {once: true});
+  });
+}
 function launch(rec, who){
   noteEnt(rec);
   busy("Opening your study space…");
+  var keyRef = null;
   return importKey(rec.key).then(function(key){
+    keyRef = key;
     window.__cseDec = function(buf){ return decrypt(key, buf).then(wmText); };   // the app opens the daily / quiz / Crux files with this
     window.__cseDecRaw = function(buf){ return decryptRaw(key, buf); };   // and the sounds and figures with this
     var pf = preFiles; preFiles = null;
@@ -2355,6 +2376,7 @@ function launch(rec, who){
     });
   }).then(function(list){
     var code = {};
+    window.__lateHold = true;   // the app asks for the heavy data only when it is here; until then it draws what it can
     list.forEach(function(x){ if(/^c-\d+$/.test(x[0])){ code[x[0].slice(2)] = x[1]; return; } var s = document.createElement("script"); s.type = "application/json"; s.id = x[0]; s.textContent = x[1]; document.body.appendChild(s); });
     list = null; hideGate(); window.__cseGate = 0; startImages();
     var codes = Array.prototype.slice.call(document.querySelectorAll('script[type="text/x-cse"]'));
@@ -2362,6 +2384,7 @@ function launch(rec, who){
     if(document.readyState === "complete") window.addEventListener = function(t, f, o){ if(t === "load"){ late.push(f); return; } return ael.call(this, t, f, o); };
     codes.forEach(function(c){ var s = document.createElement("script"); s.text = c.hasAttribute("data-c") ? code[c.getAttribute("data-c")] : c.textContent; c.parentNode.replaceChild(s, c); });
     window.addEventListener = ael; late.forEach(function(f){ try{ f.call(window, new Event("load")); }catch(e){} });
+    loadLate(keyRef);
     var ticks = 0;   // once a minute while the app is open: tell the app to re-judge the paywall; ask the server when the paid time is up (to renew or lock) and every 10 minutes (a refund)
     function tick(){
       ticks++;
