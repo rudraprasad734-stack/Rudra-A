@@ -125,7 +125,7 @@ export default {
       if (path === "/verify") return json(await a.verify(req), 200, cors);
       return json({ error: "Not found" }, 404, cors);
     } catch (e) {
-      return json(Object.assign({ error: e.status ? e.message : "Something went wrong." }, e.extra || {}), e.status || 500, cors);
+      return json(Object.assign({ error: e.status ? e.message : "Something went wrong." }, e.extra || {}), e.status || 500, e.status === 503 ? Object.assign({ "Retry-After": "120" }, cors) : cors);
     }
   }
 };
