@@ -20,7 +20,7 @@ function idToken(uid, over) {
 }
 
 // fake network
-const playSubs = {}, playV2 = {}; const docs = {}, orders = {}, payments = {}; const acks = []; const issues = []; let githubDown = false; let txs = 0, conflictOnce = false, saTokenCalls = 0;
+const playSubs = {}, playV2 = {}; const docs = {}, orders = {}, payments = {}; const acks = []; const issues = []; let githubDown = false; let firestoreCalls = 0, txs = 0, conflictOnce = false, saTokenCalls = 0;
 const toObj = (fields) => { const o = {}; for (const k in fields) { const f = fields[k]; o[k] = "stringValue" in f ? f.stringValue : "booleanValue" in f ? f.booleanValue : "integerValue" in f ? Number(f.integerValue) : f.doubleValue; } return o; };
 const fromObj = (o) => { const f = {}; for (const k in o) f[k] = typeof o[k] === "string" ? { stringValue: o[k] } : typeof o[k] === "boolean" ? { booleanValue: o[k] } : { integerValue: String(o[k]) }; return f; };
 const R = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -34,10 +34,13 @@ globalThis.fetch = async (url, init) => {
   }
   if (url.includes("securetoken@system.gserviceaccount.com")) return R(200, { keys: [jwk] });
   if (url.startsWith("https://firestore.googleapis.com/")) {
+    if (globalThis.__dbDown) return R(429, {});
+    firestoreCalls++;
     if (!(init.headers.Authorization === "Bearer tok")) return R(401, {});
     if (url.endsWith(":beginTransaction")) return R(200, { transaction: "tx" + (++txs) });
     if (url.endsWith(":commit")) {
       if (conflictOnce) { conflictOnce = false; return R(409, {}); }
+      if (JSON.parse(body).writes.some((w) => w.currentDocument && w.currentDocument.exists === false && w.update.name.split("/documents/")[1] in docs)) return R(409, {});   // create-only write on a record that exists
       for (const w of JSON.parse(body).writes) {
         const path = w.update.name.split("/documents/")[1];
         const data = toObj(w.update.fields);
@@ -273,4 +276,24 @@ ok(r.status === 405, "GET refused");
   ok(issues.length - before <= 18, "at most 20 alerts a day (" + (issues.length - before) + " more sent while testing the cap)");
   delete env.ALERT_GITHUB_TOKEN; delete env.ALERT_REPO; }
 
+// ---- load behaviour: a busy database, a crowd at one moment, and a returning person ----
+{
+  const { _clearMemo } = await import("./src/content.js"); _clearMemo();
+  // a returning person is answered from memory for a few minutes: no call to Firestore at all
+  let r1 = await ck({}, "memo1"); const c0 = firestoreCalls; const r2 = await ck({}, "memo1");
+  ok(r1.status === 200 && r2.status === 200 && firestoreCalls === c0, "a person who asks again within minutes costs no database call");
+  // a new person costs only a few calls (not nine)
+  const c1 = firestoreCalls; await ck({}, "fresh1"); ok(firestoreCalls - c1 <= 4, "a new person costs at most 4 database calls (" + (firestoreCalls - c1) + ")");
+  // a crowd arriving together asks Google for its keys once
+  const sa0 = saTokenCalls; _clearMemo();
+  const crowd = await Promise.all(Array.from({ length: 200 }, (_, i) => ck({}, "crowd" + i))); ok(crowd.every((x) => x.status === 200), "200 people at the same moment all get a key");
+  ok(saTokenCalls - sa0 <= 1, "the server asks Google for its database token at most once for the crowd (" + (saTokenCalls - sa0) + ")");
+  // the database over its daily limit: a clear "busy" answer with a wait time, not a crash
+  globalThis.__dbDown = true; _clearMemo();
+  const busy = await ck({}, "busy1"); const jb = await busy.json();
+  ok(busy.status === 503 && jb.busy === true && busy.headers.get("Retry-After") === "120", "when the database is over its limit the answer is 503 with a wait time and a kind message");
+  globalThis.__dbDown = false;
+  // a creating call that loses the race to another one still ends with one trial start
+  const [x, y] = await Promise.all([ck({}, "twin1"), ck({}, "twin1")]); ok(x.status === 200 && y.status === 200, "two first calls at the same moment for one person both succeed");
+}
 console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exit(fails ? 1 : 0);

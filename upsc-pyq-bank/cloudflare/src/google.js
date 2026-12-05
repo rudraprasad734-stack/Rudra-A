@@ -11,10 +11,15 @@ const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
 // Returns a function that gives a valid access token for Firestore, refreshing it about every 50 minutes.
 export function serviceTokenGetter(saJson, fetchFn, scope) {
   const sa = typeof saJson === "string" ? JSON.parse(saJson) : saJson;
-  let cached = null, until = 0, key = null;
-  return async function () {
+  let cached = null, until = 0, key = null, pending = null;
+  return function () {   // many callers at the same moment share one request to Google
     const now = Date.now();
-    if (cached && now < until) return cached;
+    if (cached && now < until) return Promise.resolve(cached);
+    if (!pending) pending = fresh().finally(() => { pending = null; });
+    return pending;
+  };
+  async function fresh() {
+    const now = Date.now();
     if (!key) {
       const pem = sa.private_key.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "");
       key = await crypto.subtle.importKey("pkcs8", unb64u(pem.replace(/\+/g, "-").replace(/\//g, "_")), RS256, false, ["sign"]);
@@ -32,11 +37,11 @@ export function serviceTokenGetter(saJson, fetchFn, scope) {
     if (!r.ok || !j.access_token) throw new Error("Google sign-in for the server failed");
     cached = j.access_token; until = now + 50 * 60 * 1000;
     return cached;
-  };
+  }
 }
 
 // Checks a Firebase ID token (RS256, signed by Google) and returns {uid}. Throws if anything is off.
-let jwks = null, jwksUntil = 0;
+let jwks = null, jwksUntil = 0, jwksPending = null;
 export async function verifyFirebaseToken(token, project, fetchFn) {
   const parts = String(token).split(".");
   if (parts.length !== 3) throw new Error("bad token");
@@ -49,10 +54,13 @@ export async function verifyFirebaseToken(token, project, fetchFn) {
   if (!body.sub || typeof body.sub !== "string") throw new Error("no subject");
   async function keys(force) {
     if (!force && jwks && Date.now() < jwksUntil) return jwks;
-    const r = await (fetchFn || fetch)("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
-    if (!r.ok) throw new Error("could not load Google keys");
-    jwks = (await r.json()).keys || []; jwksUntil = Date.now() + 60 * 60 * 1000;
-    return jwks;
+    if (!jwksPending) jwksPending = (async () => {   // everyone who arrives at the same moment shares one request to Google
+      const r = await (fetchFn || fetch)("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+      if (!r.ok) throw new Error("could not load Google keys");
+      jwks = (await r.json()).keys || []; jwksUntil = Date.now() + 60 * 60 * 1000;
+      return jwks;
+    })().finally(() => { jwksPending = null; });
+    return jwksPending;
   }
   let jwk = (await keys(false)).find((k) => k.kid === head.kid);
   if (!jwk) jwk = (await keys(true)).find((k) => k.kid === head.kid);   // Google rotates keys: refetch once

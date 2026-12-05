@@ -70,6 +70,19 @@ export async function shareWatch({ env, uid, net, db, now }) {
   if (!r.ok) console.error("sharing alert: GitHub answered", r.status);
 }
 
+// One plain read where nothing is written (one call to Firestore instead of three for a transaction).
+const readDoc = (db, path) => (db.get ? db.get(path) : db.runTransaction((tx) => tx.get(db.doc(path))));
+
+// Short memory inside one running copy of the Worker: someone who just got a key for a paid year or a running trial is answered
+// without asking the database again (an app that loops, or a person who reopens the app, costs nothing). It never keeps a refusal,
+// never covers a Play purchase, and a refund or the end of a trial is seen within MEMO_MS (the same 5 minutes as the refund check).
+const MEMO_MS = 5 * 60 * 1000, memo = new Map(); let keyMemo = null;
+async function keyFor(master, version) {
+  if (keyMemo && keyMemo.master === master && keyMemo.version === version) return keyMemo.p;
+  const p = deriveKey(master, version); keyMemo = { master, version, p }; p.catch(() => { if (keyMemo && keyMemo.p === p) keyMemo = null; }); return p;
+}
+export function _clearMemo() { memo.clear(); keyMemo = null; }   // for the tests
+
 async function sha(text) { return Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).toString("hex"); }
 
 // db: {doc, runTransaction}; playExpiry(token) -> expiry in ms (0 when not a live subscription)
@@ -77,7 +90,10 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry, n
   const why = [];   // short, harmless reasons shown when the answer is "locked", so a failed Play purchase can be traced
   const version = Math.max(1, parseInt(env.CONTENT_KEY_VERSION, 10) || 1);
   let until = 0, via = "";
-  let ent = await db.runTransaction((tx) => tx.get(db.doc("entitlements/" + uid)));
+  const noToken = !(body && (body.playToken || (Array.isArray(body.playTokens) && body.playTokens.length)));
+  const memoKey = uid + "|" + version, seen = memo.get(memoKey);
+  if (noToken && seen && seen.until > now && seen.at + MEMO_MS > now) { try { await shareWatch({ env, uid, net, db, now }); } catch (e) { console.error("sharing watch failed", String(e && e.message).slice(0, 80)); } return { key: await keyFor(env.CONTENT_MASTER, version), until: seen.until, via: seen.via, v: version, mark: await accountMark(env.CONTENT_MASTER, uid).catch(() => "") }; }
+  let ent = await readDoc(db, "entitlements/" + uid);
   // A website payment is checked against Razorpay every 5 minutes: if it was refunded (and the refund message never reached us), the year is taken back here.
   if (refundCheck && ent.exists && +ent.data().paidUntil > now && ent.data().lastPaymentId && !(+ent.data().refundCheckedAt > now - 300000)) {
     const pid = String(ent.data().lastPaymentId);
@@ -92,8 +108,14 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry, n
   const addTok = (t) => { t = String(t || ""); if (t && cands.indexOf(t) < 0 && cands.length < 6) cands.push(t); };
   addTok(body && body.playToken);
   if (body && Array.isArray(body.playTokens)) body.playTokens.slice(0, 5).forEach(addTok);
+  let trialSeen = null;   // the trial record, when it was already read (a running trial answers without reading the saved Play purchase)
+  if (!until && !cands.length) {
+    const t = await readDoc(db, "trials/" + uid);
+    if (t.exists) { trialSeen = +t.data().start || now; if (trialSeen + TRIAL_DAYS * DAY > now) { until = trialSeen + TRIAL_DAYS * DAY; via = "trial"; } }
+    else trialSeen = 0;   // read, and there is none yet
+  }
   if (!until) {   // the one this account bought earlier is tried last (it is checked with Google again below)
-    const saved = await db.runTransaction((tx) => tx.get(db.doc("playsubs/" + uid)));
+    const saved = await readDoc(db, "playsubs/" + uid);
     if (saved.exists && saved.data().token) addTok(saved.data().token);
   }
   const pnote = String((body && body.playNote) || "").replace(/[^\w .,:()\/-]/g, "").slice(0, 120);   // what the app itself saw when it asked Google Play
@@ -122,7 +144,13 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry, n
   if (!until && !noTrial) {
     const ref = db.doc("trials/" + uid);
     const hint = +(body && body.trialStart) || 0;   // an existing trial keeps its real start; a claimed start can only shorten a trial, never extend it
-    const start = await db.runTransaction(async (tx) => {
+    let start = trialSeen > 0 ? trialSeen : 0;
+    if (!start && trialSeen === 0 && !hadPaid && db.create) {   // no trial yet: start it with one write that fails if another call started it at the same moment
+      const s0 = hint > 0 && hint < now ? hint : now;
+      if (await db.create("trials/" + uid, { start: s0 })) start = s0;
+      else { const d = await readDoc(db, "trials/" + uid); start = d.exists ? +d.data().start || now : s0; }
+    }
+    if (!start && !(trialSeen === 0 && hadPaid)) start = await db.runTransaction(async (tx) => {
       const d = await tx.get(ref);
       if (d.exists) return +d.data().start || now;
       if (hadPaid) return 0;   // an account that has paid (even if it was refunded) does not get a fresh free trial
@@ -135,5 +163,6 @@ export async function contentKey({ env, uid, email, db, body, now, playExpiry, n
   }
   if (!until) throw fail(402, "Your trial has ended. Subscribe to continue.", { locked: true, why: why.join("; ").slice(0, 300) });
   try { await shareWatch({ env, uid, net, db, now }); } catch (e) { console.error("sharing watch failed", String(e && e.message).slice(0, 80)); }   // an extra: it never blocks the key
-  return { key: await deriveKey(env.CONTENT_MASTER, version), until, via, v: version, mark: await accountMark(env.CONTENT_MASTER, uid).catch(() => "") };   // the tag is only an extra: if it ever fails, the person still gets the key
+  if (via === "trial") { if (memo.size > 20000) memo.clear(); memo.set(memoKey, { until, via, at: now }); }   // only a running trial is remembered: a paid year is re-read each time so a refund is seen at once
+  return { key: await keyFor(env.CONTENT_MASTER, version), until, via, v: version, mark: await accountMark(env.CONTENT_MASTER, uid).catch(() => "") };   // the tag is only an extra: if it ever fails, the person still gets the key
 }
