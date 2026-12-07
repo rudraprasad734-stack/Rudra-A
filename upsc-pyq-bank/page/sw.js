@@ -1,7 +1,7 @@
 // CSE Companion service worker: caches the app shell so the page loads and
 // runs with zero network connectivity after the first successful visit.
 // Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/, crux/) do NOT need a bump: they are fetched fresh.
-const CACHE_NAME = "cse-companion-v473-6be58691";
+const CACHE_NAME = "cse-companion-v473-3ccecacc";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -1641,12 +1641,41 @@ function putComplete(cache, req, res) {
     return cache.put(req, new Response(buf, { status: res.status, statusText: res.statusText, headers: h }));
   });
 }
+// Copies every figure the older versions already saved into the new cache; no network needed.
+async function copyFigures(cache) {
+  try {
+    const olds = (await caches.keys()).filter((k) => k !== CACHE_NAME && k.indexOf("cse-companion") === 0);
+    for (const k of olds) {
+      const old = await caches.open(k);
+      for (let i = 0; i < FIGURES.length; i += 40) {
+        await Promise.all(FIGURES.slice(i, i + 40).map(async (u) => {
+          try { if (await cache.match(u)) return; const r = await old.match(u); if (r) await cache.put(u, r); } catch (e) {}
+        }));
+      }
+    }
+  } catch (e) {}
+}
+// Fetches the figures that are still missing, a few at a time, without holding anything up. If the worker is stopped early the rest is saved when each figure is first opened.
+let figuresWarm = false;
+async function warmFigures() {
+  if (figuresWarm) return; figuresWarm = true;
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const missing = [];
+    for (const u of FIGURES) { if (!(await cache.match(u))) missing.push(u); }
+    let i = 0;
+    const worker = async () => { while (i < missing.length) { const u = missing[i++]; try { const r = await fetch(u); if (r && r.ok) await cache.put(u, r); } catch (e) {} } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  } catch (e) {}
+}
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       // fetch each file past the browser's own HTTP cache ("reload"), or a new version installed within minutes of a deploy could store the old files
       .then((cache) => Promise.all(APP_SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((res) => { if (!res.ok) throw new Error(u + " " + res.status); return putComplete(cache, u, res); })))
-        .then(() => Promise.all(FIGURES.map((u) => cache.add(u).catch(() => {})))))
+        // The figures (about 28 MB) must not hold the update back: copy the ones already saved by an older version (instant, no download) and
+        // fetch the rest quietly in the background after the new version has taken over. A figure not saved yet is also saved the first time it is opened.
+        .then(() => copyFigures(cache)))
       .then(() => self.skipWaiting())
   );
 });
@@ -1656,6 +1685,7 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k.indexOf("upsc-sounds") !== 0).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => { warmFigures(); })
   );
 });
 
