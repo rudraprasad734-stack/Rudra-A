@@ -1,7 +1,7 @@
 // CSE Companion service worker: caches the app shell so the page loads and
 // runs with zero network connectivity after the first successful visit.
 // Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/, crux/) do NOT need a bump: they are fetched fresh.
-const CACHE_NAME = "cse-companion-v473-8ad935d6";
+const CACHE_NAME = "cse-companion-v473-37f2136e";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -1660,12 +1660,13 @@ let figuresWarm = false;
 async function warmFigures() {
   if (figuresWarm) return; figuresWarm = true;
   try {
+    await new Promise((r) => setTimeout(r, 45000));   // let the app finish opening first
     const cache = await caches.open(CACHE_NAME);
     const missing = [];
     for (const u of FIGURES) { if (!(await cache.match(u))) missing.push(u); }
     let i = 0;
     const worker = async () => { while (i < missing.length) { const u = missing[i++]; try { const r = await fetch(u); if (r && r.ok) await cache.put(u, r); } catch (e) {} } };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    await Promise.all([worker(), worker()]);
   } catch (e) {}
 }
 self.addEventListener("install", (event) => {
