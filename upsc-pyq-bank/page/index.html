@@ -142,20 +142,16 @@
      page content showed through above the header. */
   #chrome{position:sticky; top:0; z-index:20;}
   #topbar{
-    background:linear-gradient(120deg, #4F6DF5, #A855F7, #EC4899, #F97316, #4F6DF5);
-    background-size:300% 300%;
-    animation:topbarGlow 14s ease-in-out infinite;
+    background:#A855F7; position:relative; overflow:hidden; isolation:isolate;
     color:#FFFFFF;
     padding:calc(14px + env(safe-area-inset-top,0px)) 18px 16px;
     border-bottom:4px solid var(--tab-accent);
     transition:border-color .2s;
   }
-  @keyframes topbarGlow{
-    0%{background-position:0% 50%;}
-    50%{background-position:100% 50%;}
-    100%{background-position:0% 50%;}
-  }
-  @media (prefers-reduced-motion: reduce){ #topbar{animation:none; background-position:0% 50%;} }
+  /* the colour sweep is a wide gradient layer that slides sideways (a transform, run by the browser's animation engine) instead of a background that is repainted every frame */
+  #topbar::before{content:""; position:absolute; top:0; bottom:0; left:0; width:300%; z-index:-1; pointer-events:none; background:linear-gradient(120deg, #4F6DF5, #A855F7, #EC4899, #F97316, #4F6DF5); will-change:transform; animation:topbarGlow 14s ease-in-out infinite;}
+  @keyframes topbarGlow{0%,100%{transform:translateX(0);} 50%{transform:translateX(-66.6667%);}}
+  @media (prefers-reduced-motion: reduce){ #topbar::before{animation:none;} }
   #topbar .row{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; text-align:center; position:relative;}
   #topbar .brand{font-family:var(--font-display); font-size:21px; font-weight:600; letter-spacing:.2px; text-shadow:0 1px 4px rgba(0,0,0,.18);}
   #topbar .brand small{display:block; font-family:var(--font-body); font-weight:600; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; opacity:.85; margin-top:3px;}
@@ -172,14 +168,15 @@
   /* round Dashboard button, bottom centre; the home screen is the timer alone until it is pressed */
   #dashFab{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:60; width:62px; height:62px; border-radius:50%; cursor:pointer; padding:0; display:grid; place-items:center; color:var(--tab-accent);
     background:radial-gradient(circle at 50% 30%, var(--surface-2) 0%, var(--surface-solid, var(--surface)) 70%, var(--bg) 100%); border:1.5px solid var(--tab-accent);
-    box-shadow:0 6px 20px rgba(2,8,20,.65), inset 0 1px 0 rgba(243,236,219,.18), 0 0 0 6px rgba(243,236,219,.07); animation:fabBreathe 4s ease-in-out infinite;}
+    box-shadow:0 6px 20px rgba(2,8,20,.65), inset 0 1px 0 rgba(243,236,219,.18), 0 0 0 6px rgba(243,236,219,.07);}
+  #dashFab::before{content:""; position:absolute; inset:-10px; border-radius:50%; border:4px solid rgba(243,236,219,.045); pointer-events:none; will-change:opacity; animation:fabRing 4s ease-in-out infinite;}
+  @keyframes fabRing{0%,100%{opacity:0;} 50%{opacity:1;}}
   #dashFab svg{width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; grid-area:1/1;}
   #dashFab circle:last-child{fill:currentColor;} #dashFab .fab-timer circle{fill:none;}
   #dashFab .fab-timer{display:none;} body.is-dash:not(.dash-timer) #dashFab .fab-dash{display:none;} body.is-dash:not(.dash-timer) #dashFab .fab-timer{display:block;}
   #dashFab:active{transform:translateX(-50%) scale(.92);}
   body:not(.is-dash) #dashFab, body.menu-open #dashFab{display:none;}
-  @keyframes fabBreathe{0%,100%{box-shadow:0 6px 20px rgba(2,8,20,.65), inset 0 1px 0 rgba(243,236,219,.18), 0 0 0 6px rgba(243,236,219,.07);}50%{box-shadow:0 6px 22px rgba(2,8,20,.7), inset 0 1px 0 rgba(243,236,219,.22), 0 0 0 10px rgba(243,236,219,.03);}}
-  @media (prefers-reduced-motion: reduce){ #dashFab{animation:none;} }
+  @media (prefers-reduced-motion: reduce){ #dashFab{animation:none;} #dashFab::before{animation:none;} }
   /* CA Quiz */
   /* Current Affairs Quizzes: a full-screen game that covers the app while it is open */
   body.caq-on{overflow:hidden;} body.caq-on .toast{z-index:7000;}
@@ -232,13 +229,15 @@
   .dy-sep{display:flex; align-items:center; gap:10px; margin:22px 0 6px;} .dy-sep i{flex:1; height:7px; border-top:2px solid #3b8a86; border-bottom:2px solid #3b8a86;} .dy-sep img{width:34px; height:34px; border-radius:50%;}
   .dy-done{--g:45,230,214; display:block; width:100%; margin:22px 0 6px; padding:6px 0 0; border:0; background:none; color:var(--ink-soft,#9fd3cf); font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
   .dd-row{display:flex; align-items:center; gap:6px;} .dd-row i{flex:1; height:7px; border-top:2px solid #3b8a86; border-bottom:2px solid #3b8a86; opacity:.85;}
-  .dd-cw{position:relative; flex:none; padding:16px; margin:-16px 0;} .dd-cw img{position:relative; display:block; width:62px; height:62px; border-radius:50%; box-shadow:0 0 12px 2px rgba(var(--g),.45),0 0 28px 6px rgba(var(--g),.22); animation:ddBreathe 3.2s ease-in-out infinite; transition:transform .14s ease-out,box-shadow .14s ease-out;}
+  .dd-cw{position:relative; flex:none; padding:16px; margin:-16px 0;} .dd-cw img{position:relative; display:block; width:62px; height:62px; border-radius:50%; box-shadow:0 0 12px 2px rgba(var(--g),.45),0 0 28px 6px rgba(var(--g),.22); transition:transform .14s ease-out,box-shadow .14s ease-out;}
+  .dd-cw::before{content:""; position:absolute; left:16px; top:16px; width:62px; height:62px; border-radius:50%; box-shadow:0 0 15px 3px rgba(var(--g),.55),0 0 34px 9px rgba(var(--g),.28); opacity:0; pointer-events:none; will-change:opacity; animation:ddGlow 3.2s ease-in-out infinite;}
+  .dy-done:active .dd-cw::before,.dy-done.go .dd-cw::before{animation:none; opacity:0;}
   .dd-well{position:absolute; left:50%; top:50%; width:112px; height:112px; margin:-56px 0 0 -56px; border-radius:50%; pointer-events:none; opacity:0; background:radial-gradient(circle,rgba(2,16,20,.5) 0 28%,rgba(2,16,20,.3) 40%,rgba(2,16,20,.12) 54%,rgba(2,16,20,0) 70%); transform:scale(1.1); transition:opacity .12s,transform .14s ease-out;}
   .dy-done small{display:block; margin-top:4px; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;} .dy-done.on small{color:#3df0de;}
   .dy-done:active .dd-well,.dy-done.go .dd-well{opacity:1; transform:scale(1);} .dy-done:active .dd-cw img,.dy-done.go .dd-cw img{transform:translateY(2px) scale(.82); box-shadow:none; animation:none;} .dy-done.go .dd-cw img{animation:ddSink .22s ease-out forwards;}
   .dy-done:focus-visible .dd-cw{outline:2px solid rgb(var(--g)); outline-offset:-4px; border-radius:50%;}
-  @keyframes ddBreathe{50%{box-shadow:0 0 15px 3px rgba(var(--g),.55),0 0 34px 9px rgba(var(--g),.28);}} @keyframes ddSink{from{transform:translateY(1px) scale(.88);}to{transform:translateY(3px) scale(.78); box-shadow:none;}}
-  @media (prefers-reduced-motion:reduce){ .dd-cw img{animation:none!important; transition:none;} .dd-well{transition:none;} }
+  @keyframes ddGlow{50%{opacity:1;}} @keyframes ddSink{from{transform:translateY(1px) scale(.88);}to{transform:translateY(3px) scale(.78); box-shadow:none;}}
+  @media (prefers-reduced-motion:reduce){ .dd-cw img{animation:none!important; transition:none;} .dd-cw::before{animation:none;} .dd-well{transition:none;} }
   .dy-h3n{display:flex; align-items:center; gap:8px;} .dy-h3n em{font:800 10px system-ui; font-style:normal; background:#2de6d6; color:#032; border-radius:6px; padding:2px 6px; letter-spacing:.06em;}
   .dy-ul{margin:4px 0 8px; padding-left:19px;} .dy-ul li{margin:5px 0; font-size:14.3px; line-height:1.5; color:#d9efe9;}
   .dy-box.syl{border-color:#b4a8ff; background:#141232;} .dy-box.syl .dy-sy span{display:block; font-size:13px; letter-spacing:0; text-transform:none; font-weight:400; color:#e6e1ff; margin:0;} .dy-box.syl .dy-sy span em{display:block; margin-top:3px;} .dy-sy{display:flex; gap:10px; margin:7px 0; font-size:13px; line-height:1.45;} .dy-sy b{flex:none; width:74px; color:#b4a8ff; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; padding-top:2px;} .dy-sy em{font-style:normal; color:#c8c1f5; font-size:12.5px;}
@@ -308,7 +307,7 @@
   /* the Dashboard button on the timer home: a faint glow ring and an occasional little shake so it is noticed; a one-time hint says what it is */
   #dashFab::after{content:""; position:absolute; inset:-9px; border-radius:50%; pointer-events:none; opacity:0; box-shadow:0 0 16px 3px var(--tab-accent);}
   body.dash-timer #dashFab::after{animation:fabGlow 3.6s ease-in-out infinite;}
-  body.dash-timer #dashFab{animation:fabBreathe 4s ease-in-out infinite, fabShake 7s ease-in-out 2.5s infinite;}
+  body.dash-timer #dashFab{animation:fabShake 7s ease-in-out 2.5s infinite;}
   @keyframes fabGlow{0%,100%{opacity:0;}50%{opacity:.5;}}
   @keyframes fabShake{0%,84%,100%{transform:translateX(-50%) rotate(0);}87%{transform:translateX(calc(-50% - 4px)) rotate(-7deg);}90%{transform:translateX(calc(-50% + 4px)) rotate(7deg);}93%{transform:translateX(calc(-50% - 3px)) rotate(-4deg);}96%{transform:translateX(calc(-50% + 2px)) rotate(3deg);}}
   #fabHint{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0px) + 62px * var(--tb,1) + 16px + 62px * var(--tb,1)); transform:translateX(-50%); z-index:61; max-width:90vw; white-space:nowrap; padding:9px 14px; border-radius:14px; background:var(--tab-accent); color:var(--tab-accent-ink,#04141a); font-size:14px; font-weight:700; text-align:center; box-shadow:0 8px 24px rgba(2,8,20,.5); animation:fabHintIn .35s ease-out both; cursor:pointer;}
@@ -1130,11 +1129,18 @@
   .rt-card.sun2 .rt-r.now{background:linear-gradient(100deg,rgba(255,255,255,.75),rgba(255,255,255,.35));}
   /* The wave moves with cheap properties only: the glow, the light panel and the shadow sit on one fixed layer that just fades in (opacity), the text grows with a transform
      instead of a new font size, and nothing with a blur or a gradient is redrawn on every frame. */
-  .rt-wave .rt-r{--w:0; --nb:.26; transition:none; will-change:transform; transform:translateZ(calc(16px*var(--w))) scale(calc(1 + .02*var(--w))); margin:calc(8px + 6px*var(--w)) calc(-4px*var(--w)) calc(10px*var(--w)); padding:calc(9px*var(--w)) calc(6px*var(--w)); position:relative;}
-  .rt-wave .rt-r:before{content:""; position:absolute; inset:0; z-index:-1; border-radius:22px; pointer-events:none; opacity:var(--w); background:linear-gradient(100deg,rgba(255,255,255,var(--nb)),rgba(255,255,255,calc(var(--nb)*.3))); box-shadow:0 14px 26px rgba(0,0,0,.45),0 0 0 1.5px rgba(255,255,255,.28) inset,0 0 26px var(--c1);}
+  /* NEW wave: every row, its light panel, its tile and its text move by transform and opacity only, played by the browser's animation engine (Web Animations),
+     so nothing is laid out or redrawn per frame. The old per-frame version below stays as a fallback for browsers without pseudo-element animations. */
+  .rt-wave .rt-r{--nb:.26; transition:none !important; will-change:transform; position:relative;}
+  .rt-wave .rt-r:before{content:""; position:absolute; inset:0; z-index:-1; border-radius:22px; pointer-events:none; opacity:0; will-change:opacity,transform; background:linear-gradient(100deg,rgba(255,255,255,var(--nb)),rgba(255,255,255,calc(var(--nb)*.3))); box-shadow:0 14px 26px rgba(0,0,0,.45),0 0 0 1.5px rgba(255,255,255,.28) inset,0 0 26px var(--c1);}
   .rt-card.sun2.rt-wave .rt-r, .rt-wave .rt-card.sun2 .rt-r{--nb:.75;}
-  .rt-wave .rt-r .rt-tile{will-change:transform; transform:scale(calc(1 + .16*var(--w)));}
-  .rt-wave .rt-r .n, .rt-wave .rt-r .t{transform-origin:0 50%;} .rt-wave .rt-r .n{transform:scale(calc(1 + .069*var(--w))); font-weight:calc(600 + 200*round(down, var(--w) + .4, 1));} .rt-wave .rt-r .t{transform:scale(calc(1 + .077*var(--w)));}
+  .rt-wave .rt-r .rt-tile, .rt-wave .rt-r .n, .rt-wave .rt-r .t{will-change:transform;} .rt-wave .rt-r .n, .rt-wave .rt-r .t{transform-origin:0 50%;}
+  .rt-nt .rt-r{transition:none !important;}
+  .rt-wave-old .rt-r{--w:0; --nb:.26; transition:none; will-change:transform; transform:translateZ(calc(16px*var(--w))) scale(calc(1 + .02*var(--w))); margin:calc(8px + 6px*var(--w)) calc(-4px*var(--w)) calc(10px*var(--w)); padding:calc(9px*var(--w)) calc(6px*var(--w)); position:relative;}
+  .rt-wave-old .rt-r:before{content:""; position:absolute; inset:0; z-index:-1; border-radius:22px; pointer-events:none; opacity:var(--w); background:linear-gradient(100deg,rgba(255,255,255,var(--nb)),rgba(255,255,255,calc(var(--nb)*.3))); box-shadow:0 14px 26px rgba(0,0,0,.45),0 0 0 1.5px rgba(255,255,255,.28) inset,0 0 26px var(--c1);}
+  .rt-card.sun2.rt-wave-old .rt-r, .rt-wave-old .rt-card.sun2 .rt-r{--nb:.75;}
+  .rt-wave-old .rt-r .rt-tile{will-change:transform; transform:scale(calc(1 + .16*var(--w)));}
+  .rt-wave-old .rt-r .n, .rt-wave-old .rt-r .t{transform-origin:0 50%;} .rt-wave-old .rt-r .n{transform:scale(calc(1 + .069*var(--w))); font-weight:calc(600 + 200*round(down, var(--w) + .4, 1));} .rt-wave-old .rt-r .t{transform:scale(calc(1 + .077*var(--w)));}
   @media (prefers-reduced-motion:reduce){ .rt-r{transition:none;} }
   .rt-x{display:flex; align-items:center; gap:10px; margin:6px 0 0; padding:6px 10px; border:1.5px dashed rgba(255,255,255,.38); border-radius:14px; color:#d9fffb; font-size:13px;} .rt-x .ic{flex:none; width:34px; text-align:center; font-size:17px;} .rt-x .t{flex:none; width:68px; font-weight:800;} .rt-x .n{flex:1; min-width:0;} .rt-x .d{flex:none; opacity:.85;} .rt-x.warn{border-color:#ffb3a6; color:#ffd9d2;} .rt-card.sun2 .rt-x{color:#4a2a58; border-color:rgba(74,42,88,.45);} .rt-card.sun2 .rt-x.warn{color:#8a1d12; border-color:#c0473a;}
   .rt-pd{position:relative; height:30px; margin:12px -18px 0; pointer-events:none;} .rt-pd svg{position:absolute; inset:0; width:100%; height:100%; display:block;} .rt-pd b{position:absolute; left:22px; top:12px; line-height:16px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35);} .rt-pd.m b{left:auto; right:22px;}
@@ -1901,14 +1907,16 @@
   .goal-strip.td-t3 .td-up, .goal-strip.td-t3 .td-pm .muted{display:none}
   .goal-strip.td-t4 .td-sub, .goal-strip.td-t4 .gs-list h4{display:none} .goal-strip.td-t4 .td-s{padding:2px 0} .goal-strip.td-t4 .gs-top{padding:4px 12px}
   .goal-strip.td-t5 .td-pm{display:none} .goal-strip.td-t5 .td-t{font-size:12.5px}
-  .goal-strip .gs-roll{display:flow-root}
+  .goal-strip .gs-roll, .goal-strip .gs-ra, .goal-strip .gs-rb{display:flow-root}
+  /* roll down / up: the outer window slides one way and the content inside slides the other way, so the card stays still and is uncovered from the top: only transforms, run by the browser's animation engine */
+  .goal-strip.gs-rolling .gs-roll, .goal-strip.gs-rolling .gs-ra{overflow:hidden}
+  .goal-strip.gs-rolling .gs-ra, .goal-strip.gs-rolling .gs-rb{will-change:transform}
   /* The dropdown looks the same while it moves and when it rests (no blur switching on at the end); the timer behind it is softened instead */
   .goal-strip .gs-days, .goal-strip .gs-list{backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(5,16,20,.8); transition:none;}
   body.dash-timer .timer-card .timer-display, body.dash-timer .timer-card > .timer-phase{transition:opacity .45s ease;}
   body.dash-timer.today-open .timer-card .timer-display, body.dash-timer.today-open .timer-card > .timer-phase{opacity:.12 !important;}
   .goal-strip.gs-rolling .gs-roll{will-change:transform;}
-  .goal-strip .gs-cord .g{fill:none; stroke:none} .goal-strip .gs-cord .b{fill:url(#gsCyl); stroke:none} .goal-strip .gs-cord .t{display:none}
-  .goal-strip .gs-sway .gs-days, .goal-strip .gs-sway .gs-list{backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(5,16,20,.74); transition:none;} .goal-strip .gs-cord .h{display:none}
+  .goal-strip .gs-sway .gs-days, .goal-strip .gs-sway .gs-list{backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(5,16,20,.74); transition:none;}
   /* transform only: an opacity or clip-path animation on the strip would stop its panels blurring the timer behind them until the roll finished */
   .td-note{font-size:10.5px;opacity:.6;margin-top:1px} .td-none{font-size:12px;opacity:.7}
   .td-stu{margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;opacity:.85}
@@ -1968,12 +1976,16 @@ html.sp-on #app,html.sp-on #toast{visibility:hidden}
 #splash .sp-r{position:absolute;inset:0;border-radius:50%;border:2px solid #46C8B9;opacity:0;animation:spIn .95s cubic-bezier(.25,.6,.35,1) both}
 #splash .sp-r:nth-child(2){animation-delay:.2s;border-width:1.5px}
 #splash .sp-r:nth-child(3){animation-delay:.4s;border-width:1px}
-#splash .sp-ic{position:absolute;inset:0;width:148px;height:148px;border-radius:50%;display:block;animation:spIc 2.2s ease both;box-shadow:0 0 0 0 rgba(70,200,185,.0)}
+#splash .sp-ic{position:absolute;inset:0;width:148px;height:148px;border-radius:50%;display:block;animation:spIc 2.2s ease both}
+#splash .sp-gl{position:absolute;inset:0;width:148px;height:148px;border-radius:50%;display:block;box-shadow:0 0 38px 10px rgba(70,200,185,.6);opacity:0;will-change:opacity,transform;animation:spGl 2.2s ease both}
+@keyframes spGl{0%,40%{transform:scale(1);opacity:0}58%,100%{transform:scale(1.07);opacity:.75}}
+#splash.slow .sp-gl{animation:spGlB 8s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes spGlB{0%,100%{transform:scale(1.07);opacity:.7}50%{transform:scale(1.082);opacity:1}}
 @keyframes spIn{0%{transform:scale(2.9);opacity:0}30%{opacity:.85}100%{transform:scale(1);opacity:0}}
-@keyframes spIc{0%{transform:scale(1);opacity:1;box-shadow:0 0 0 0 rgba(70,200,185,0)}40%{transform:scale(1);opacity:1;box-shadow:0 0 0 0 rgba(70,200,185,0)}58%{transform:scale(1.07);box-shadow:0 0 28px 6px rgba(70,200,185,.45)}100%{transform:scale(1.07);box-shadow:0 0 28px 6px rgba(70,200,185,.45)}}
+@keyframes spIc{0%{transform:scale(1);opacity:1}40%{transform:scale(1);opacity:1}58%{transform:scale(1.07)}100%{transform:scale(1.07)}}
 #splash.slow .sp-ic{animation:spBreathe 8s cubic-bezier(.45,0,.55,1) infinite}   /* about 7 breaths a minute: slow and calm */
-@keyframes spBreathe{0%,100%{transform:scale(1.07);box-shadow:0 0 28px 6px rgba(70,200,185,.42)}50%{transform:scale(1.082);box-shadow:0 0 38px 10px rgba(70,200,185,.6)}}
-@media (prefers-reduced-motion:reduce){#splash .sp-r{display:none}#splash .sp-ic,#splash.slow .sp-ic{animation:none}}
+@keyframes spBreathe{0%,100%{transform:scale(1.07)}50%{transform:scale(1.082)}}
+@media (prefers-reduced-motion:reduce){#splash .sp-r{display:none}#splash .sp-ic,#splash.slow .sp-ic{animation:none}#splash .sp-gl,#splash.slow .sp-gl{animation:none;opacity:.7}}
 </style>
 <script>
 // Safety net. If the app never starts (a half-downloaded copy of the page, an old saved copy, or a script error) the saved app files are
@@ -2007,7 +2019,7 @@ html.sp-on #app,html.sp-on #toast{visibility:hidden}
   setTimeout(function(){ if(!window.__cseReadyAt && !window.__cseGate) repair(false); }, 40000);
 })();
 </script>
-<div id="splash" aria-hidden="true"><div class="sp-stage"><i class="sp-r"></i><i class="sp-r"></i><i class="sp-r"></i><img class="sp-ic" src="./icon-512.png" width="148" height="148" alt=""></div></div>
+<div id="splash" aria-hidden="true"><div class="sp-stage"><i class="sp-r"></i><i class="sp-r"></i><i class="sp-r"></i><i class="sp-gl"></i><img class="sp-ic" src="./icon-512.png" width="148" height="148" alt=""></div></div>
 <script>
 (function(){
   var s = document.getElementById("splash"); if(!s) return;
@@ -2081,7 +2093,7 @@ html.sp-on #app,html.sp-on #toast{visibility:hidden}
 // keeps the key on the device so the app works offline, decrypts the files and then starts the app.
 (function(){
 "use strict";
-var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.d9f10ccc9d.bin","d-data":"d-data.73dfc5e74c.bin","d-syllabus":"d-syllabus.60224689e6.bin","d-pyq":"d-pyq.eb3ff89c55.bin","d-freq":"d-freq.900b72f018.bin","d-olmap":"d-olmap.d2dfd14941.bin","d-qmap":"d-qmap.425af3a9f5.bin","d-linkmap":"d-linkmap.78f8be0c8e.bin","d-tiercache":"d-tiercache.1999ea9435.bin","d-tdcache":"d-tdcache.f521853867.bin","d-extra":"d-extra.2bbfd87b06.bin","d-cases":"d-cases.64cfeb036b.bin","d-quotes":"d-quotes.530f1f73ba.bin","d-bank":"d-bank.0548d425f9.bin","d-anthro":"d-anthro.5ec0a404af.bin","d-agri":"d-agri.ca6e1fb716.bin","d-ahvs":"d-ahvs.3f3ea65756.bin","d-zoology":"d-zoology.2da1c9dd4f.bin","d-statistics":"d-statistics.f43d02a960.bin","d-sociology":"d-sociology.e31aba840b.bin","d-public-admin":"d-public-admin.45228603ed.bin","d-psychology":"d-psychology.f922492aae.bin","d-political-science":"d-political-science.5598a334d0.bin","d-physics":"d-physics.d3028dafe0.bin","d-philosophy":"d-philosophy.8e076f332a.bin","d-medical":"d-medical.a9abbf6f3f.bin","d-mechanical":"d-mechanical.649f1e3352.bin","d-mathematics":"d-mathematics.62e92ac1c8.bin","d-management":"d-management.715ec738e0.bin","d-law":"d-law.1524eebac3.bin","d-hist":"d-hist.aefbc33be6.bin","d-geol":"d-geol.e0e1a61749.bin","d-elec":"d-elec.126d87c639.bin","d-geog":"d-geog.cc2dda92b7.bin","d-econ":"d-econ.dc4091d33b.bin","d-comm":"d-comm.b49bb5fe39.bin","d-chem":"d-chem.ad7f06347c.bin","d-civil":"d-civil.2e260b453c.bin","d-botany":"d-botany.6a49751ad1.bin","c-0":"c-0.1533e75240.bin","c-1":"c-1.022eedbf40.bin","c-2":"c-2.51e82e8d01.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
+var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.8160bdba65.bin","d-data":"d-data.8e24c7a18c.bin","d-syllabus":"d-syllabus.52602e5a4f.bin","d-pyq":"d-pyq.8935324232.bin","d-freq":"d-freq.b37a2f1737.bin","d-olmap":"d-olmap.1c2be75ddf.bin","d-qmap":"d-qmap.9694a25f60.bin","d-linkmap":"d-linkmap.dfbd270af7.bin","d-tiercache":"d-tiercache.e90f76bcb8.bin","d-tdcache":"d-tdcache.faaa205230.bin","d-extra":"d-extra.e5bc3f4302.bin","d-cases":"d-cases.21e73c7412.bin","d-quotes":"d-quotes.a5ef6dbcd7.bin","d-bank":"d-bank.5f12b4e43c.bin","d-anthro":"d-anthro.15a4e68fca.bin","d-agri":"d-agri.57078a6562.bin","d-ahvs":"d-ahvs.212da7959c.bin","d-zoology":"d-zoology.a8b4f2791d.bin","d-statistics":"d-statistics.b35cd44048.bin","d-sociology":"d-sociology.e28596e0a0.bin","d-public-admin":"d-public-admin.c05d51e899.bin","d-psychology":"d-psychology.98eb109594.bin","d-political-science":"d-political-science.c9e710e301.bin","d-physics":"d-physics.a56a060f4e.bin","d-philosophy":"d-philosophy.100e8e6911.bin","d-medical":"d-medical.463a125af4.bin","d-mechanical":"d-mechanical.faa1413088.bin","d-mathematics":"d-mathematics.b679e95054.bin","d-management":"d-management.fa46f68262.bin","d-law":"d-law.1235c4a4df.bin","d-hist":"d-hist.f56dd9bbd7.bin","d-geol":"d-geol.68c353c2f5.bin","d-elec":"d-elec.14c5619232.bin","d-geog":"d-geog.01cc9044e6.bin","d-econ":"d-econ.a042d4441d.bin","d-comm":"d-comm.3ee98b6681.bin","d-chem":"d-chem.c0fffa32f5.bin","d-civil":"d-civil.e0e562c30c.bin","d-botany":"d-botany.662f9291dd.bin","c-0":"c-0.bc8c4c019e.bin","c-1":"c-1.44883ab5a8.bin","c-2":"c-2.6bdae77796.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
 window.__cseGate = 1;
 var DB = "cse.lock", SHOW = false, auth = null, fbm = null, fbp = null, user = null;
 
