@@ -1,7 +1,7 @@
 // CSE Companion service worker: caches the app shell so the page loads and
 // runs with zero network connectivity after the first successful visit.
 // Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/, crux/) do NOT need a bump: they are fetched fresh.
-const CACHE_NAME = "cse-companion-v473-6ec7e8a6";
+const CACHE_NAME = "cse-companion-v473-6ba73d73";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -36,7 +36,7 @@ const APP_SHELL = [
   "./daily/2026-11-26.bin",
   "./daily/2026-11-27.bin",
   "./daily/2026-11-14.bin",
-  "./cards/history.bin",
+  "./cards/prelims.bin",
   "./crux/index.bin",
   "./crux/2026-06.bin",
   "./crux/2026-05.bin",
