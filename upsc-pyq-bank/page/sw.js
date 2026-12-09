@@ -1,7 +1,7 @@
 // CSE Companion service worker: caches the app shell so the page loads and
 // runs with zero network connectivity after the first successful visit.
 // Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/, crux/) do NOT need a bump: they are fetched fresh.
-const CACHE_NAME = "cse-companion-v473-4e1ff07d";
+const CACHE_NAME = "cse-companion-v473-c93a81e6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -36,6 +36,7 @@ const APP_SHELL = [
   "./daily/2026-11-26.bin",
   "./daily/2026-11-27.bin",
   "./daily/2026-11-14.bin",
+  "./cards/history.bin",
   "./crux/index.bin",
   "./crux/2026-06.bin",
   "./crux/2026-05.bin",
@@ -1704,7 +1705,7 @@ self.addEventListener("fetch", (event) => {
   // and fall back to the saved copy when offline or when the network takes longer than 4 seconds. Saved again on every success.
   // Because of this, adding a new day or new questions needs NO new app version: just publish the files.
   const cpath = new URL(req.url).pathname;
-  if (/\/(quiz|crux|daily|magazine)\/[^/]+\.(json|bin)$/.test(cpath)) {
+  if (/\/(quiz|crux|daily|magazine|cards)\/[^/]+\.(json|bin)$/.test(cpath)) {
     event.respondWith(
       caches.match(req).then((cached) => new Promise((resolve) => {
         let done = false, timer = null;
