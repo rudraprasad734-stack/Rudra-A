@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join a study room | CSE Companion</title>
+<script>
+// a friend's link: csecompanion.in/friend?code=RK73MQ opens the app and asks whether to join that room
+(function(){
+  var m = /[?&]code=([A-Za-z0-9-]{4,12})/.exec(location.search), c = m ? m[1].replace(/[^A-Za-z0-9]/g, "").toUpperCase() : "";
+  location.replace("./" + (c ? "?join=" + c : ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=./"></noscript>
+</head>
+<body style="font-family:system-ui;padding:24px"><p>Opening CSE Companion… <a href="./">Tap here if nothing happens</a>.</p></body>
+</html>
