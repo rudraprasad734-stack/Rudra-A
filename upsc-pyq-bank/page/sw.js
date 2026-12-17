@@ -1,7 +1,7 @@
 // CSE Companion service worker: caches the app shell so the page loads and
 // runs with zero network connectivity after the first successful visit.
 // Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/, crux/) do NOT need a bump: they are fetched fresh.
-const CACHE_NAME = "cse-companion-v473-730f1f50";
+const CACHE_NAME = "cse-companion-v473-6cf8f270";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -1750,12 +1750,29 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+// Server reminders (Web Push, APP-NOTES A79): the server sends a small JSON message {title, body, tag, url}; it is always shown (iPhone and Chrome take away the permission from a site that receives a push and shows nothing).
+// The same tag as the app's own local reminder, so the two never show twice: the later one replaces the earlier.
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { try { d = { body: event.data.text() }; } catch (e2) { d = {}; } }
+  const title = String(d.title || "CSE Companion").slice(0, 120);
+  const o = { body: String(d.body || "").slice(0, 300), icon: "./icon-192.png", badge: "./icon-192.png", data: { url: typeof d.url === "string" && d.url.indexOf("./") === 0 ? d.url : "./" } };
+  if (d.tag) o.tag = String(d.tag).slice(0, 100);
+  event.waitUntil(self.registration.showNotification(title, o));
+});
+
+// The phone's push address changed (the browser renewed it): tell an open window to subscribe again and send the list. (A closed app cannot sign in, so it picks this up the next time it opens.)
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then((list) => { list.forEach((c) => { try { c.postMessage({type: "push-resub"}); } catch (e) {} }); }));
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "./";
   event.waitUntil(
     self.clients.matchAll({type: "window", includeUncontrolled: true}).then((list) => {
       for (const c of list) { if ("focus" in c) return c.focus(); }
-      if (self.clients.openWindow) return self.clients.openWindow("./");
+      if (self.clients.openWindow) return self.clients.openWindow(url);
     })
   );
 });
