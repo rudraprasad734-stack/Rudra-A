@@ -1,7 +1,7 @@
 // CSE Companion service worker: caches the app shell so the page loads and
 // runs with zero network connectivity after the first successful visit.
-// Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/, crux/) do NOT need a bump: they are fetched fresh.
-const CACHE_NAME = "cse-companion-v473-0768d8fa";
+// Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/) do NOT need a bump: they are fetched fresh.
+const CACHE_NAME = "cse-companion-v473-8c4da71d";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -38,13 +38,6 @@ const APP_SHELL = [
   "./daily/2026-11-27.bin",
   "./daily/2026-11-14.bin",
   "./cards/prelims.bin",
-  "./crux/index.bin",
-  "./crux/2026-06.bin",
-  "./crux/2026-05.bin",
-  "./crux/2026-04.bin",
-  "./crux/2026-03.bin",
-  "./crux/2026-02.bin",
-  "./crux/2026-01.bin",
   "./quiz/2026-01.bin",
   "./delete-account.html",
   "./icon-192.png",
@@ -1702,12 +1695,12 @@ self.addEventListener("fetch", (event) => {
   // "Check for updates" asks the network which build is live: never answer that from (or store it in) the cache
   if (/\/sw\.js$/.test(new URL(req.url).pathname) && new URL(req.url).searchParams.has("c")) return;
 
-  // CONTENT (daily analysis, monthly quizzes, Crux notes): ask the network first so new content shows on the very first open,
+  // CONTENT (daily analysis, monthly quizzes): ask the network first so new content shows on the very first open,
   // and fall back to the saved copy when offline or when the network takes longer than 4 seconds. Saved again on every success.
   // Because of this, adding a new day or new questions needs NO new app version: just publish the files.
   const cpath = new URL(req.url).pathname;
   if (/\/mpdf\/[^/]+\.(pdf|bin)$/.test(cpath)) return;   // the magazine PDF is big and the app keeps its own copy: straight to the network, never stored here
-  if (/\/(quiz|crux|daily|magazine|cards|mocks)\/[^/]+\.(json|bin)$/.test(cpath) || /\/flags\.json$/.test(cpath)) {
+  if (/\/(quiz|daily|magazine|cards|mocks)\/[^/]+\.(json|bin)$/.test(cpath) || /\/flags\.json$/.test(cpath)) {
     event.respondWith(
       caches.match(req).then((cached) => new Promise((resolve) => {
         let done = false, timer = null;
