@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <title>CSE Companion: UPSC Prelims &amp; Mains PYQ bank, smart revision flashcards, current affairs quiz, study planner</title>
-<meta name="description" content="UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, monthly magazine and focus timer.">
+<meta name="description" content="UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, Prelims mock tests with a Top 10, a virtual study room and a focus timer.">
 <link rel="canonical" href="https://csecompanion.in/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CSE Companion">
 <meta property="og:title" content="CSE Companion: UPSC Prelims &amp; Mains PYQ bank, smart revision flashcards, current affairs quiz, study planner">
-<meta property="og:description" content="UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, monthly magazine and focus timer.">
+<meta property="og:description" content="UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, Prelims mock tests with a Top 10, a virtual study room and a focus timer.">
 <meta property="og:url" content="https://csecompanion.in/">
 <meta property="og:image" content="https://csecompanion.in/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="CSE Companion: UPSC Prelims &amp; Mains PYQ bank, smart revision flashcards, current affairs quiz, study planner">
-<meta name="twitter:description" content="UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, monthly magazine and focus timer.">
+<meta name="twitter:description" content="UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, Prelims mock tests with a Top 10, a virtual study room and a focus timer.">
 <meta name="twitter:image" content="https://csecompanion.in/icon-512.png">
 <script type="application/ld+json">
 {
@@ -23,7 +23,7 @@
  "@type": "WebSite",
  "name": "CSE Companion",
  "url": "https://csecompanion.in/",
- "description": "UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, monthly magazine and focus timer.",
+ "description": "UPSC study planner with a searchable PYQ bank (Prelims, Mains, optional), smart revision flashcards, current affairs quizzes, Prelims mock tests with a Top 10, a virtual study room and a focus timer.",
  "inLanguage": "en-IN",
  "publisher": {
   "@type": "Organization",
@@ -42,7 +42,7 @@
  "url": "https://csecompanion.in/",
  "applicationCategory": "EducationalApplication",
  "operatingSystem": "Android, iOS, Web",
- "description": "A study planner and question bank for UPSC civil services preparation: searchable Prelims, Mains and optional-subject previous year questions, spaced-repetition flashcards, current affairs daily analysis and quizzes, a monthly magazine, a routine and a focus timer. Works offline. Free for 14 days, then a yearly subscription in the Android app. Not affiliated with the UPSC or any government body.",
+ "description": "A study planner and question bank for UPSC civil services preparation: searchable Prelims, Mains and optional-subject previous year questions, spaced-repetition flashcards, current affairs quizzes, full-length Prelims mock tests with a Top 10 ranking, a virtual study room (Study together), a routine and a focus timer. Works offline. Free for 14 days, then a yearly subscription in the Android app. Not affiliated with the UPSC or any government body.",
  "image": "https://csecompanion.in/icon-512.png",
  "publisher": {
   "@type": "Organization",
@@ -52,8 +52,9 @@
  "featureList": [
   "Searchable UPSC Prelims, Mains and optional-subject PYQ bank",
   "Spaced-repetition flashcards",
-  "Current affairs daily analysis and quizzes",
-  "Monthly magazine",
+  "Current affairs quizzes",
+  "Prelims mock tests with a Top 10 ranking",
+  "Virtual study room (Study together) for up to 3 people",
   "Weekly routine and focus timer",
   "Syllabus tracker and study planner",
   "Works offline"
@@ -186,6 +187,10 @@
   body.on-settings .site-foot{display:block;}
   .site-foot a{color:inherit; text-decoration:underline;}
   html.sp-on .site-foot{visibility:hidden;}
+  .site-intro{max-width:760px; margin:0 auto; padding:24px 16px 8px; font-size:14px; line-height:1.6;}   /* what the app is, in the served HTML for search engines (APP-NOTES A121); hidden once the app runs */
+  .site-intro h1{font-size:22px; line-height:1.25; margin:0 0 8px;} .site-intro h2{font-size:16px; margin:16px 0 4px;} .site-intro p{margin:0 0 8px;} .site-intro a{color:inherit; text-decoration:underline;}
+  html.app-on .site-intro{display:none;}
+  html.sp-on .site-intro{visibility:hidden;}
 
 
   /* ---- Top bar ----
@@ -2293,6 +2298,14 @@
   .pm-me{position:sticky;bottom:12px;margin-top:12px;background:#0f3a3f;border:1.5px solid #2de6d6;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;color:#fff} .pm-me b{color:#2de6d6;font-size:18px} .pm-me span{flex:1} .pm-me em{font-style:normal;font-weight:800}
   .pm-chips{display:flex;gap:8px;margin:6px 0 10px} .pm-chip{border:1px solid var(--surface-2);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:18px;font-weight:700} .pm-chip.on{background:#ffd27a;color:#2a1d00}
   .pm-rv{margin-bottom:10px} .pm-rq{margin:6px 0;line-height:1.5} .pm-ro{padding:6px 8px;margin:3px 0;border-radius:8px;border:1px solid var(--surface-2);font-size:14px} .pm-ro.ok{border-color:#2fa860;background:#12381f33} .pm-ro.bad{border-color:#d4622e;background:#3a1d1433} .pm-ro i{font-size:11px;font-weight:700;margin-left:6px}
+  /* Mock trend on the Mocks screen (A119): marks over time with the rank under each mock, subjects up or down, the weakest subject. Theme colours only, so it works on all 7 themes. */
+  .pm-tr{padding:16px 16px 12px;margin-bottom:12px;position:relative} .pm-trh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap} .pm-trh>span{font-weight:700;color:var(--ink-soft);font-size:14px}
+  .pm-trd{font:700 12px var(--font-mono);padding:4px 10px;border-radius:14px;border:1px solid currentColor;white-space:nowrap} .pm-trd.up{color:var(--sage);background:color-mix(in srgb,var(--sage) 14%,transparent)} .pm-trd.down{color:var(--brick);background:color-mix(in srgb,var(--brick) 14%,transparent)} .pm-trd.flat{color:var(--ink-soft)}
+  .pm-trc{display:block;width:100%;height:auto;margin-top:6px;overflow:visible} .pm-trc text{font-family:var(--font-mono);font-size:11px;fill:var(--ink-faint)} .pm-trc .pm-trv{fill:var(--ink);font-size:12px} .pm-trc .pm-trv.l{fill:var(--gold);font-weight:700} .pm-trc .pm-trx{font-family:var(--font-body);font-weight:700;fill:var(--ink-soft);font-size:12px} .pm-trc .pm-trx.on{fill:var(--ink)} .pm-trc .pm-trk{font-family:var(--font-body);fill:var(--ink-soft)}
+  .pm-trc .pm-trg{stroke:var(--line);stroke-dasharray:3 4} .pm-trc .pm-tra{stroke:var(--line)} .pm-trc .pm-trl{stroke:var(--link);stroke-width:2.5;fill:none;stroke-linejoin:round} .pm-trc .pm-trn{stroke:var(--ink-faint);stroke-width:2;stroke-dasharray:4 4;fill:none} .pm-trc .pm-trp{fill:var(--link);stroke:var(--surface-solid,var(--bg));stroke-width:2.5} .pm-trc .pm-trp.l{fill:var(--gold)}
+  .pm-trhint{position:absolute;right:16px;top:38%;max-width:62%;background:var(--surface-solid,var(--surface));border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:center;font-size:13px;color:var(--ink-soft)} .pm-trhint b{display:block;color:var(--ink);font-size:14px}
+  .pm-ts{padding:16px;margin-bottom:12px} .pm-ts h3{font-size:19px;margin:0 0 2px} .pm-ts .pm-s{margin:0 0 8px} .pm-tsr{display:grid;grid-template-columns:1fr auto 64px;gap:8px;align-items:center;padding:5px 0;font-size:14px} .pm-tsr b{font-weight:700;min-width:0;overflow-wrap:anywhere} .pm-tsr .n{font-family:var(--font-mono);color:var(--ink-soft);white-space:nowrap} .pm-tsr i{font-style:normal;font-weight:700;text-align:right;white-space:nowrap}
+  .pm-tsr .up{color:var(--sage)} .pm-tsr .down{color:var(--brick)} .pm-tsr .flat{color:var(--ink-soft)} .pm-tsw{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px} .pm-tsw .n{font-family:var(--font-mono);color:var(--brick)} .pm-ts .pm-go{margin-top:12px}
   /* ===== MAGAZINE BOOKLET READER (APP-NOTES A104). Hidden behind the 'magazineReader' flag or the phone's Preview features switch. All classes start with mg-. ===== */
   html.mg-reading,html.mg-reading body{overflow:hidden;overscroll-behavior:none}
   html.mg-reading #fcTab,html.mg-reading #fcSheet,html.mg-reading #fcOv,html.mg-reading #menuBtn,html.mg-reading #dashFab,html.mg-reading #dashInfo,html.mg-reading #rtPop,html.mg-reading #stRoom,html.mg-reading #frGlance,html.mg-reading #planHint,html.mg-reading #quietNudge,html.mg-reading #fabHint,html.mg-reading .toast,html.mg-reading .fc-btoast{display:none !important;pointer-events:none !important}
@@ -2454,7 +2467,9 @@
 <ul>
 <li><a href="/pyq-bank">PYQ bank</a>: searchable Prelims, Mains and optional-subject questions filed by chapter</li>
 <li><a href="/smart-revision">Smart revision</a>: spaced-repetition flashcards for chapters and mistakes</li>
-<li><a href="/current-affairs">Current affairs</a>: daily analysis, quizzes and a monthly magazine</li>
+<li><a href="/current-affairs">Current affairs</a>: current affairs quizzes</li>
+<li>Prelims mock tests: full 100-question papers with a Top 10 ranking</li>
+<li>Study together: a virtual study room for up to 3 people</li>
 <li><a href="/study-planner">Study planner</a>: routine, focus timer, syllabus tracker and tiers</li>
 <li><a href="/support">Support</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/refund">Refunds</a></li>
 </ul>
@@ -2602,9 +2617,22 @@ html.sp-on #app,html.sp-on #toast{visibility:hidden}
     <section class="view" id="view-settings"></section>
   </main>
 </div>
+<section class="site-intro" id="siteIntro" aria-label="About CSE Companion">
+  <h1>CSE Companion: UPSC study planner, PYQ bank, Prelims mock tests and a virtual study room</h1>
+  <p>CSE Companion is a study app for UPSC civil services preparation. It puts your plan, your revision and the previous year questions in one place, and it works offline after the first open.</p>
+  <h2>Previous year questions (PYQ bank)</h2>
+  <p>Search UPSC Prelims, Mains (GS and Essay) and optional-subject previous year questions by words, by year or by syllabus chapter. Topics are ranked by how often they were asked, so you can decide what to read first. <a href="/pyq-bank">More about the PYQ bank</a>.</p>
+  <h2>Prelims mock tests with a Top 10</h2>
+  <p>Take full Prelims mock tests of 100 questions in 120 minutes, on a paper that looks like the printed UPSC booklet with an answer sheet to mark. Marking follows the real Prelims: 2 marks for a right answer and one-third of the marks taken off for a wrong one. Each test has one attempt, like the real exam, and you can open the past paper with the answers afterwards. See your marks, your rank and your weakest subjects, and choose whether your name appears on the Top 10.</p>
+  <h2>Study together: a virtual study room</h2>
+  <p>Study in a small room with up to 2 companions. A lamp lights for each person while their timer runs, with the time they have studied today, so you can see who is studying right now. Everyone keeps their own timer and plan, and there is no chat. Join a room with a code, a link or a QR code. The room needs a Google sign-in and an internet connection.</p>
+  <h2>Revision, current affairs and planning</h2>
+  <p>Smart revision flashcards bring chapters and your mistakes back at the right time. Current affairs quizzes keep the news fresh. The study planner gives you a weekly routine, a focus timer and a syllabus tracker. <a href="/smart-revision">Smart revision</a> &middot; <a href="/study-planner">Study planner</a> &middot; <a href="/support">Support</a></p>
+  <p>CSE Companion is an independent study tool. It is not affiliated with the UPSC or any government body.</p>
+</section>
 <footer class="site-foot" id="siteFoot">
   <div>CSE Companion is a study planner, focus timer and question bank for students preparing for competitive exams. Free for 14 days, then &#8377;299 for one year. Digital service, delivered instantly online.</div>
-  <div><a href="./terms.html">Terms</a> &middot; <a href="./privacy.html">Privacy</a> &middot; <a href="./refund.html">Refunds</a> &middot; <a href="./contact.html">Contact</a> &middot; <a href="./delete-account.html">Delete my data</a></div>
+  <div><a href="./terms">Terms</a> &middot; <a href="./privacy">Privacy</a> &middot; <a href="./refund">Refunds</a> &middot; <a href="./contact">Contact</a> &middot; <a href="./delete-account">Delete my data</a></div>
   <div>Independent study tool, not affiliated with UPSC or any government body. &copy; 2026 CSE Companion</div>
 </footer>
 
@@ -2617,7 +2645,7 @@ html.sp-on #app,html.sp-on #toast{visibility:hidden}
 // keeps the key on the device so the app works offline, decrypts the files and then starts the app.
 (function(){
 "use strict";
-var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.ab71109791.bin","d-data":"d-data.ebaad20cc3.bin","d-syllabus":"d-syllabus.df81c43cc2.bin","d-pyq":"d-pyq.e8b36f0ba0.bin","d-freq":"d-freq.1f6c594cd7.bin","d-olmap":"d-olmap.98fd7b9e4b.bin","d-qmap":"d-qmap.c8d025a135.bin","d-linkmap":"d-linkmap.69f0154c27.bin","d-tiercache":"d-tiercache.506fc1122b.bin","d-tdcache":"d-tdcache.a552abff32.bin","d-extra":"d-extra.e22b341740.bin","d-cases":"d-cases.83e234ba31.bin","d-quotes":"d-quotes.3368cb3a8e.bin","d-bank":"d-bank.ad0b79ab8c.bin","d-anthro":"d-anthro.7a8468c4e6.bin","d-agri":"d-agri.83f2e9fe1e.bin","d-ahvs":"d-ahvs.4a9106b997.bin","d-zoology":"d-zoology.ad4b3a779a.bin","d-statistics":"d-statistics.b00f50c21c.bin","d-sociology":"d-sociology.22656f82c5.bin","d-public-admin":"d-public-admin.b9836841dc.bin","d-psychology":"d-psychology.4fcc4e091a.bin","d-political-science":"d-political-science.a0acfcf595.bin","d-physics":"d-physics.497836bf9f.bin","d-philosophy":"d-philosophy.a2a949ed7c.bin","d-medical":"d-medical.46303bae45.bin","d-mechanical":"d-mechanical.ef6747fa44.bin","d-mathematics":"d-mathematics.078ae06a09.bin","d-management":"d-management.ff3337bd01.bin","d-law":"d-law.a1d1954898.bin","d-hist":"d-hist.04451fa390.bin","d-geol":"d-geol.7e5cf67e27.bin","d-elec":"d-elec.7b4d36f6f1.bin","d-geog":"d-geog.619c1a11f7.bin","d-econ":"d-econ.caeebf75d2.bin","d-comm":"d-comm.28c1fd8dde.bin","d-chem":"d-chem.1c4da4755d.bin","d-civil":"d-civil.02ce68f1ff.bin","d-botany":"d-botany.07ea84784d.bin","c-0":"c-0.2df6eda4b6.bin","c-1":"c-1.28b06cc223.bin","c-2":"c-2.c181de9b13.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
+var CFG = {"api":"https://cse-companion-pay.rudraprasad734.workers.dev","fb":{"apiKey":"AIzaSyBe1pjuhUYGc0aTVzxpM0xRPvdF5SbCYuI","authDomain":"upsc-companion-3adb3.firebaseapp.com","projectId":"upsc-companion-3adb3","storageBucket":"upsc-companion-3adb3.firebasestorage.app","messagingSenderId":"59496000882","appId":"1:59496000882:web:6b5b053936785f05edc1eb","measurementId":"G-XJRGYKXW92"},"ver":"10.12.2","man":{"d-bankmeta":"d-bankmeta.5cd6f99e6c.bin","d-data":"d-data.7faf544615.bin","d-syllabus":"d-syllabus.f0ee0904c7.bin","d-pyq":"d-pyq.a17fe80ed5.bin","d-freq":"d-freq.56c4a89fc1.bin","d-olmap":"d-olmap.4c3fa46dbc.bin","d-qmap":"d-qmap.e4599ab3df.bin","d-linkmap":"d-linkmap.77a266ddb5.bin","d-tiercache":"d-tiercache.43830db1be.bin","d-tdcache":"d-tdcache.ca803a0b5e.bin","d-extra":"d-extra.85e32c00e6.bin","d-cases":"d-cases.fc826fe4fb.bin","d-quotes":"d-quotes.a5cf21fc57.bin","d-bank":"d-bank.3a17caed47.bin","d-anthro":"d-anthro.b5a02c6b4c.bin","d-agri":"d-agri.372c33e5fc.bin","d-ahvs":"d-ahvs.118b28916c.bin","d-zoology":"d-zoology.2bdfa3b975.bin","d-statistics":"d-statistics.72942268ce.bin","d-sociology":"d-sociology.52d7421f57.bin","d-public-admin":"d-public-admin.1d7eea2502.bin","d-psychology":"d-psychology.a3f70df40e.bin","d-political-science":"d-political-science.8b7a4265e0.bin","d-physics":"d-physics.75582d2c9b.bin","d-philosophy":"d-philosophy.bbe0759e73.bin","d-medical":"d-medical.b5db9ecf34.bin","d-mechanical":"d-mechanical.011295954e.bin","d-mathematics":"d-mathematics.fe281af1a0.bin","d-management":"d-management.800b8a8dcc.bin","d-law":"d-law.bbc93ea495.bin","d-hist":"d-hist.2d862e9b76.bin","d-geol":"d-geol.a256da4b37.bin","d-elec":"d-elec.a898a55f08.bin","d-geog":"d-geog.13ed0a431c.bin","d-econ":"d-econ.c914003945.bin","d-comm":"d-comm.ff07f54125.bin","d-chem":"d-chem.a2b2390849.bin","d-civil":"d-civil.d5003551b7.bin","d-botany":"d-botany.9a6ecebaff.bin","c-0":"c-0.3c1af498f8.bin","c-1":"c-1.4c31fd69f3.bin","c-2":"c-2.553061f23a.bin"},"kv":1};   // {api, fb, ver, man:{id:file}, kv}
 window.__cseGate = 1;
 var DB = "cse.lock", SHOW = false, auth = null, fbm = null, fbp = null, user = null;
 

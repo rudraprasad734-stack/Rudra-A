@@ -1,7 +1,7 @@
 // CSE Companion service worker: caches the app shell so the page loads and
 // runs with zero network connectivity after the first successful visit.
 // Bump CACHE_NAME when the APP (index.html, this file, icons) changes. Content files (daily/, quiz/) do NOT need a bump: they are fetched fresh.
-const CACHE_NAME = "cse-companion-v473-8eed28c8";
+const CACHE_NAME = "cse-companion-v473-203be3f0";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -1735,9 +1735,13 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => {
-          // Fully offline and never cached: for a page navigation, fall back to
-          // the app shell itself rather than a browser error page.
-          if (req.mode === "navigate") return caches.match("./index.html");
+          // Fully offline and never cached: a policy page opened by its clean address (/terms) answers with its
+          // saved copy (terms.html, APP-NOTES A121); any other page navigation falls back to the app shell itself
+          // rather than a browser error page.
+          if (req.mode === "navigate") {
+            const leaf = new URL(req.url).pathname.split("/").pop();
+            return (/^[a-z-]+$/.test(leaf) ? caches.match("./" + leaf + ".html") : Promise.resolve(undefined)).then((r) => r || caches.match("./index.html"));
+          }
         });
     })
   );
